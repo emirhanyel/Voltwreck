@@ -141,3 +141,6 @@ crashlytics-build.properties
 *.keystore
 TestResults/
 Builds/
+
+.vscode/
+*.slnx
