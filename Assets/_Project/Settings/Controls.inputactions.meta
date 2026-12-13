@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 47221f5d39904e8c813b65059557a54b
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData:
+  assetBundleName:
+  assetBundleVariant:
+  script: {fileID: 11500000, guid: 8404be70184654265930450def6a9037, type: 3}
+  generateWrapperCode: 1
+  wrapperCodePath: Assets/_Project/Scripts/Gameplay/Input/Controls.cs
+  wrapperClassName: Controls
+  wrapperCodeNamespace: Game.Gameplay.Input

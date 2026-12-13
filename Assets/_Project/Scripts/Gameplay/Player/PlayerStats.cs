@@ -1,0 +1,33 @@
+using System;
+using Game.Core.Stats;
+using Game.Gameplay.Weapons;
+
+namespace Game.Gameplay.Player
+{
+    /// <summary>The player's runtime stats, built from a <see cref="PlayerConfigSO"/> at spawn.</summary>
+    public sealed class PlayerStats
+    {
+        public PlayerStats(float moveSpeed, WeaponStats weapon)
+        {
+            MoveSpeed = new Stat(moveSpeed);
+            Weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
+        }
+
+        /// <summary>World units per second.</summary>
+        public Stat MoveSpeed { get; }
+
+        public WeaponStats Weapon { get; }
+
+        /// <summary>Creates fresh stats (no modifiers) from the config's base values.</summary>
+        public static PlayerStats FromConfig(PlayerConfigSO config)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            var weapon = new WeaponStats(config.FireRate, config.ProjectileSpeed, config.ProjectileLifetime, config.Damage);
+            return new PlayerStats(config.MoveSpeed, weapon);
+        }
+    }
+}
