@@ -9,6 +9,10 @@ namespace Game.Gameplay.Player
     [CreateAssetMenu(fileName = "PlayerConfig", menuName = "Voltwreck/Player Config")]
     public sealed class PlayerConfigSO : ScriptableObject
     {
+        [Header("Health")]
+        [Tooltip("Hit points at spawn.")]
+        [SerializeField, Min(1f)] private float _maxHealth = 100f;
+
         [Header("Movement")]
         [Tooltip("World units per second at full stick / key input.")]
         [SerializeField, Min(0f)] private float _moveSpeed = 6f;
@@ -33,6 +37,7 @@ namespace Game.Gameplay.Player
         [Tooltip("Aim stick magnitude (0..1) at or above which the weapon fires automatically.")]
         [SerializeField, Range(0f, 1f)] private float _autoFireThreshold = 0.5f;
 
+        public float MaxHealth => _maxHealth;
         public float MoveSpeed => _moveSpeed;
         public float FireRate => _fireRate;
         public float ProjectileSpeed => _projectileSpeed;

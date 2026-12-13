@@ -32,6 +32,7 @@ namespace Game.Tests.EditMode.Gameplay
         {
             PlayerStats stats = PlayerStats.FromConfig(_config);
 
+            Assert.That(stats.MaxHealth.Value, Is.EqualTo(_config.MaxHealth).Within(Tolerance));
             Assert.That(stats.MoveSpeed.Value, Is.EqualTo(_config.MoveSpeed).Within(Tolerance));
             Assert.That(stats.Weapon.FireRate.Value, Is.EqualTo(_config.FireRate).Within(Tolerance));
             Assert.That(stats.Weapon.ProjectileSpeed.Value, Is.EqualTo(_config.ProjectileSpeed).Within(Tolerance));
@@ -71,7 +72,7 @@ namespace Game.Tests.EditMode.Gameplay
         [Test]
         public void Constructor_NullWeapon_Throws()
         {
-            Assert.Throws<ArgumentNullException>(() => new PlayerStats(1f, null));
+            Assert.Throws<ArgumentNullException>(() => new PlayerStats(1f, 1f, null));
         }
 
         [Test]

@@ -7,11 +7,15 @@ namespace Game.Gameplay.Player
     /// <summary>The player's runtime stats, built from a <see cref="PlayerConfigSO"/> at spawn.</summary>
     public sealed class PlayerStats
     {
-        public PlayerStats(float moveSpeed, WeaponStats weapon)
+        public PlayerStats(float maxHealth, float moveSpeed, WeaponStats weapon)
         {
+            MaxHealth = new Stat(maxHealth);
             MoveSpeed = new Stat(moveSpeed);
             Weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
         }
+
+        /// <summary>Hit points.</summary>
+        public Stat MaxHealth { get; }
 
         /// <summary>World units per second.</summary>
         public Stat MoveSpeed { get; }
@@ -27,7 +31,7 @@ namespace Game.Gameplay.Player
             }
 
             var weapon = new WeaponStats(config.FireRate, config.ProjectileSpeed, config.ProjectileLifetime, config.Damage);
-            return new PlayerStats(config.MoveSpeed, weapon);
+            return new PlayerStats(config.MaxHealth, config.MoveSpeed, weapon);
         }
     }
 }

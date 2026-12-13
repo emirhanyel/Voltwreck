@@ -1,3 +1,5 @@
+using Game.Core.Events;
+using Game.Gameplay.Combat;
 using Game.Gameplay.Input;
 using Game.Gameplay.Weapons;
 using UnityEngine;
@@ -17,13 +19,17 @@ namespace Game.Gameplay.Player
         [SerializeField] private PlayerMotor _motor;
         [SerializeField] private PlayerAim _aim;
         [SerializeField] private Weapon _weapon;
+        [SerializeField] private Health _health;
+
+        [Tooltip("Raised once when the player's HP reaches zero.")]
+        [SerializeField] private VoidEventChannelSO _playerDied;
 
         /// <summary>Runtime stats. Upgrades will add modifiers here.</summary>
         public PlayerStats Stats { get; private set; }
 
         private void Awake()
         {
-            if (_config == null || _input == null || _motor == null || _aim == null || _weapon == null)
+            if (_config == null || _input == null || _motor == null || _aim == null || _weapon == null || _health == null)
             {
                 Debug.LogError($"{nameof(PlayerController)} on '{name}' has unassigned references.", this);
                 enabled = false;
@@ -34,6 +40,16 @@ namespace Game.Gameplay.Player
             _motor.Initialize(Stats.MoveSpeed);
             _aim.Initialize(_config.AimDeadzone, _config.AutoFireThreshold);
             _weapon.Initialize(Stats.Weapon);
+            _health.Initialize(Stats.MaxHealth);
+            _health.Died += OnDied;
+        }
+
+        private void OnDestroy()
+        {
+            if (_health != null)
+            {
+                _health.Died -= OnDied;
+            }
         }
 
         private void Update()
@@ -44,6 +60,21 @@ namespace Game.Gameplay.Player
             _weapon.Tick(Time.deltaTime, _input.FireHeld || _aim.AutoFire);
         }
 
+        private void OnDied()
+        {
+            // Placeholder until the game-over flow: stop reading input, stop moving, stop firing.
+            _input.enabled = false;
+            _motor.SetMoveInput(Vector2.zero);
+            enabled = false;
+
+            if (_playerDied != null)
+            {
+                _playerDied.Raise();
+            }
+
+            Debug.Log("Player died.", this);
+        }
+
         // Editor-only: fills in references found on this object and its children.
         private void Reset()
         {
@@ -51,6 +82,7 @@ namespace Game.Gameplay.Player
             _motor = GetComponent<PlayerMotor>();
             _aim = GetComponent<PlayerAim>();
             _weapon = GetComponentInChildren<Weapon>();
+            _health = GetComponent<Health>();
         }
     }
 }

@@ -11,12 +11,14 @@ namespace Game.Tests.EditMode.Core
 
         private IntTestChannel _intChannel;
         private VoidEventChannelSO _voidChannel;
+        private EnemyKilledEventChannelSO _killedChannel;
 
         [SetUp]
         public void SetUp()
         {
             _intChannel = ScriptableObject.CreateInstance<IntTestChannel>();
             _voidChannel = ScriptableObject.CreateInstance<VoidEventChannelSO>();
+            _killedChannel = ScriptableObject.CreateInstance<EnemyKilledEventChannelSO>();
         }
 
         [TearDown]
@@ -25,6 +27,7 @@ namespace Game.Tests.EditMode.Core
             // ScriptableObjects are engine objects: destroy them explicitly or they leak in the editor.
             Object.DestroyImmediate(_intChannel);
             Object.DestroyImmediate(_voidChannel);
+            Object.DestroyImmediate(_killedChannel);
         }
 
         [Test]
@@ -71,6 +74,18 @@ namespace Game.Tests.EditMode.Core
             _voidChannel.Raise();
 
             Assert.That(calls, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void EnemyKilledChannel_DeliversPositionAndScore()
+        {
+            EnemyKilledInfo received = default;
+            _killedChannel.OnEventRaised += info => received = info;
+
+            _killedChannel.Raise(new EnemyKilledInfo(new Vector2(2f, -3f), 25));
+
+            Assert.That(received.Position, Is.EqualTo(new Vector2(2f, -3f)));
+            Assert.That(received.ScoreValue, Is.EqualTo(25));
         }
     }
 }
