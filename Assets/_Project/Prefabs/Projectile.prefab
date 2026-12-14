@@ -106,6 +106,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Weapons.Projectile
   _hitMask:
     serializedVersion: 2
-    m_Bits: 128
+    m_Bits: 384
   _radius: 0.1
   _hitTriggers: 0
