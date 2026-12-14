@@ -12,6 +12,9 @@ namespace Game.Gameplay.Enemies
         private Vector2 _pendingPosition;
         private bool _hasPendingPosition;
 
+        /// <summary>The enemy type this pool spawns.</summary>
+        public EnemyDefinitionSO Definition => _definition;
+
         protected override Enemy Prefab => _definition != null ? _definition.Prefab : null;
 
         /// <summary>Takes an enemy, places it at <paramref name="position"/>, and starts it chasing <paramref name="target"/>.</summary>

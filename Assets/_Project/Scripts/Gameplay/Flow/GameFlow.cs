@@ -11,7 +11,7 @@ namespace Game.Gameplay.Flow
     /// holds the transition rules. <see cref="GameManager"/> adapts it to Unity.
     /// </summary>
     /// <remarks>
-    /// Current flow: StartRun -> Playing --player died--> GameOver.
+    /// Current flow: StartRun -> Playing --player died / all waves cleared--> GameOver (lost / won).
     /// To add a state (Menu, UpgradeSelect, Paused, Results): write an <see cref="IState"/> class,
     /// create it in the constructor, and add a method here that checks the current state and changes it.
     /// </remarks>
@@ -39,8 +39,11 @@ namespace Game.Gameplay.Flow
         /// <summary>True while a run is in progress.</summary>
         public bool IsPlaying => _machine.CurrentState == _playing;
 
-        /// <summary>True after the player died, until shutdown.</summary>
+        /// <summary>True after the run ended (won or lost), until shutdown.</summary>
         public bool IsGameOver => _machine.CurrentState == _gameOver;
+
+        /// <summary>True if the current run ended by clearing every wave.</summary>
+        public bool IsWon => _context.Won;
 
         /// <summary>Seconds played in this run.</summary>
         public float ElapsedSeconds => _context.ElapsedSeconds;
@@ -63,6 +66,19 @@ namespace Game.Gameplay.Flow
         {
             if (IsPlaying)
             {
+                _machine.ChangeState(_gameOver);
+            }
+        }
+
+        /// <summary>
+        /// Playing -> GameOver as a win. Ignored in any other state, so whichever of death or win
+        /// arrives first decides the outcome.
+        /// </summary>
+        public void HandleAllWavesCleared()
+        {
+            if (IsPlaying)
+            {
+                _context.Won = true;
                 _machine.ChangeState(_gameOver);
             }
         }

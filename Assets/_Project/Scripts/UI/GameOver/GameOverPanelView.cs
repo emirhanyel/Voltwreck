@@ -8,7 +8,8 @@ using UnityEngine.UI;
 namespace Game.UI.GameOver
 {
     /// <summary>
-    /// Game Over panel: hidden until the run ends, then shows final score, kills and run time.
+    /// Game Over panel: hidden until the run ends, then shows the outcome (VICTORY / GAME OVER),
+    /// final score, kills and run time.
     /// The Restart button only raises a channel; the game manager decides what restarting means.
     /// </summary>
     /// <remarks>
@@ -28,6 +29,12 @@ namespace Game.UI.GameOver
         [SerializeField] private TMP_Text _killsLabel;
         [SerializeField] private TMP_Text _timeLabel;
         [SerializeField] private Button _restartButton;
+        [Tooltip("Optional: shows the victory or defeat title.")]
+        [SerializeField] private TMP_Text _titleLabel;
+
+        [Header("Titles")]
+        [SerializeField] private string _victoryTitle = "VICTORY";
+        [SerializeField] private string _defeatTitle = "GAME OVER";
 
         [Header("Formats ({0} is the value)")]
         [SerializeField] private string _scoreFormat = "SCORE {0}";
@@ -74,6 +81,11 @@ namespace Game.UI.GameOver
 
         private void OnRunEnded(RunSummary summary)
         {
+            if (_titleLabel != null)
+            {
+                _titleLabel.text = summary.Won ? _victoryTitle : _defeatTitle;
+            }
+
             _scoreLabel.SetText(_scoreFormat, summary.Score);
             _killsLabel.SetText(_killsFormat, summary.Kills);
             _timeLabel.text = _timePrefix + TimeFormat.MinutesSeconds(summary.DurationSeconds); // once per run

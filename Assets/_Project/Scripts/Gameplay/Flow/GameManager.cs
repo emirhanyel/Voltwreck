@@ -7,7 +7,8 @@ namespace Game.Gameplay.Flow
 {
     /// <summary>
     /// Scene object that owns the run: builds the <see cref="ScoreModel"/> and <see cref="GameFlow"/>,
-    /// ticks the flow, and connects it to the event channels (player died, restart, score/kills, run ended).
+    /// ticks the flow, and connects it to the event channels (player died, all waves cleared, restart,
+    /// score/kills, run ended).
     /// A thin adapter: the rules live in <see cref="GameFlow"/>.
     /// </summary>
     /// <remarks>
@@ -22,6 +23,8 @@ namespace Game.Gameplay.Flow
         [SerializeField] private VoidEventChannelSO _playerDied;
         [Tooltip("Raised by the Game Over panel's Restart button.")]
         [SerializeField] private VoidEventChannelSO _restartRequested;
+        [Tooltip("Raised by the WaveSpawner after the last wave. Optional: without it a run can only be lost.")]
+        [SerializeField] private VoidEventChannelSO _allWavesCleared;
 
         [Header("Raises")]
         [SerializeField] private IntEventChannelSO _scoreChanged;
@@ -42,6 +45,11 @@ namespace Game.Gameplay.Flow
                 return;
             }
 
+            if (_allWavesCleared == null)
+            {
+                Debug.LogWarning($"{nameof(GameManager)} on '{name}' has no All Waves Cleared channel: runs cannot be won.", this);
+            }
+
             _score = new ScoreModel(_enemyKilled);
             _flow = new GameFlow(_score, new UnityTimeScale());
         }
@@ -57,6 +65,10 @@ namespace Game.Gameplay.Flow
             _flow.RunEnded += OnRunEnded;
             _playerDied.OnEventRaised += OnPlayerDied;
             _restartRequested.OnEventRaised += OnRestartRequested;
+            if (_allWavesCleared != null)
+            {
+                _allWavesCleared.OnEventRaised += OnAllWavesCleared;
+            }
         }
 
         private void OnDisable()
@@ -70,6 +82,10 @@ namespace Game.Gameplay.Flow
             _flow.RunEnded -= OnRunEnded;
             _playerDied.OnEventRaised -= OnPlayerDied;
             _restartRequested.OnEventRaised -= OnRestartRequested;
+            if (_allWavesCleared != null)
+            {
+                _allWavesCleared.OnEventRaised -= OnAllWavesCleared;
+            }
         }
 
         private void Start()
@@ -92,6 +108,11 @@ namespace Game.Gameplay.Flow
         private void OnPlayerDied()
         {
             _flow.HandlePlayerDied();
+        }
+
+        private void OnAllWavesCleared()
+        {
+            _flow.HandleAllWavesCleared();
         }
 
         private void OnRestartRequested()

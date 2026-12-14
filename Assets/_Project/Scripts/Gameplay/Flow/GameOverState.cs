@@ -5,7 +5,8 @@ using Game.Core.States;
 namespace Game.Gameplay.Flow
 {
     /// <summary>
-    /// The player died: the game is frozen (time scale 0) and the run's results are published.
+    /// The run ended, lost (player died) or won (all waves cleared; see <see cref="RunContext.Won"/>):
+    /// the game is frozen (time scale 0) and the run's results are published.
     /// Leaving this state always restores normal time.
     /// </summary>
     public sealed class GameOverState : IState

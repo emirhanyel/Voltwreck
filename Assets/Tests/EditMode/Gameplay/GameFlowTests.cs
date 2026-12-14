@@ -157,6 +157,82 @@ namespace Game.Tests.EditMode.Gameplay
         }
 
         [Test]
+        public void AllWavesCleared_WhilePlaying_EndsRunAsWin_FreezesTime()
+        {
+            _flow.StartRun();
+            Kill(10);
+            _flow.Tick(30f);
+
+            _flow.HandleAllWavesCleared();
+
+            Assert.IsTrue(_flow.IsGameOver);
+            Assert.IsTrue(_flow.IsWon);
+            Assert.AreEqual(0f, _time.Value);
+            Assert.AreEqual(1, _runsEnded.Count);
+            Assert.IsTrue(_runsEnded[0].Won);
+            Assert.AreEqual(10, _runsEnded[0].Score);
+            Assert.AreEqual(30f, _runsEnded[0].DurationSeconds, 1e-5f);
+        }
+
+        [Test]
+        public void PlayerDied_EndsRunAsLoss()
+        {
+            _flow.StartRun();
+
+            _flow.HandlePlayerDied();
+
+            Assert.IsFalse(_flow.IsWon);
+            Assert.IsFalse(_runsEnded[0].Won);
+        }
+
+        [Test]
+        public void AllWavesCleared_AfterDeath_IsIgnored()
+        {
+            _flow.StartRun();
+            _flow.HandlePlayerDied();
+
+            _flow.HandleAllWavesCleared();
+
+            Assert.AreEqual(1, _runsEnded.Count);
+            Assert.IsFalse(_flow.IsWon);
+        }
+
+        [Test]
+        public void PlayerDied_AfterWin_IsIgnored()
+        {
+            _flow.StartRun();
+            _flow.HandleAllWavesCleared();
+
+            _flow.HandlePlayerDied();
+
+            Assert.AreEqual(1, _runsEnded.Count);
+            Assert.IsTrue(_flow.IsWon);
+        }
+
+        [Test]
+        public void AllWavesCleared_BeforeStart_IsIgnored()
+        {
+            _flow.HandleAllWavesCleared();
+
+            Assert.IsNull(_flow.CurrentState);
+            Assert.IsFalse(_flow.IsWon);
+            Assert.IsEmpty(_runsEnded);
+        }
+
+        [Test]
+        public void StartRun_AfterWin_ResetsWon()
+        {
+            _flow.StartRun();
+            _flow.HandleAllWavesCleared();
+
+            _flow.StartRun();
+            _flow.HandlePlayerDied();
+
+            Assert.IsFalse(_flow.IsWon);
+            Assert.IsFalse(_runsEnded[1].Won);
+        }
+
+        [Test]
         public void StartRun_RaisesScoreChangedWithZero()
         {
             int score = -1;
