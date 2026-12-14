@@ -24,6 +24,9 @@ namespace Game.Gameplay.Player
         [Tooltip("Raised once when the player's HP reaches zero.")]
         [SerializeField] private VoidEventChannelSO _playerDied;
 
+        [Tooltip("Raised with the player's (current, max) HP at start and on every change, for the HUD.")]
+        [SerializeField] private HealthChangedEventChannelSO _healthChanged;
+
         /// <summary>Runtime stats. Upgrades will add modifiers here.</summary>
         public PlayerStats Stats { get; private set; }
 
@@ -42,6 +45,14 @@ namespace Game.Gameplay.Player
             _weapon.Initialize(Stats.Weapon);
             _health.Initialize(Stats.MaxHealth);
             _health.Died += OnDied;
+            _health.Changed += OnHealthChanged;
+        }
+
+        private void Start()
+        {
+            // Start runs after every OnEnable in the scene, so the HUD is already listening.
+            HealthModel model = _health.Model;
+            OnHealthChanged(model.Current, model.Max);
         }
 
         private void OnDestroy()
@@ -49,6 +60,7 @@ namespace Game.Gameplay.Player
             if (_health != null)
             {
                 _health.Died -= OnDied;
+                _health.Changed -= OnHealthChanged;
             }
         }
 
@@ -73,6 +85,14 @@ namespace Game.Gameplay.Player
             }
 
             Debug.Log("Player died.", this);
+        }
+
+        private void OnHealthChanged(float current, float max)
+        {
+            if (_healthChanged != null)
+            {
+                _healthChanged.Raise(new HealthInfo(current, max));
+            }
         }
 
         // Editor-only: fills in references found on this object and its children.

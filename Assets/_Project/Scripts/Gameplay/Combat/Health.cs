@@ -20,6 +20,9 @@ namespace Game.Gameplay.Combat
         /// <summary>Raised once per life when HP reaches zero. Forwarded from the model.</summary>
         public event Action Died;
 
+        /// <summary>Raised with (current, max) whenever either changes. Forwarded from the model.</summary>
+        public event Action<float, float> Changed;
+
         /// <summary>
         /// Builds the model from the owner's max HP stat. Call once, from the owner's Awake
         /// (pooled objects keep the same model and use <see cref="ResetToFull"/>).
@@ -30,6 +33,7 @@ namespace Game.Gameplay.Combat
             Model = new HealthModel(maxHealth);
             Model.Damaged += OnDamaged;
             Model.Died += OnDied;
+            Model.Changed += OnChanged;
         }
 
         /// <inheritdoc />
@@ -58,6 +62,7 @@ namespace Game.Gameplay.Combat
 
             Model.Damaged -= OnDamaged;
             Model.Died -= OnDied;
+            Model.Changed -= OnChanged;
             Model.Dispose();
             Model = null;
         }
@@ -70,6 +75,11 @@ namespace Game.Gameplay.Combat
         private void OnDied()
         {
             Died?.Invoke();
+        }
+
+        private void OnChanged(float current, float max)
+        {
+            Changed?.Invoke(current, max);
         }
     }
 }
