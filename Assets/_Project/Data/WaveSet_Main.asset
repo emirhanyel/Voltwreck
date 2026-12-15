@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5726666383c52db4c9d968465b68a85c, type: 3}
+  m_Name: WaveSet_Main
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Waves.WaveSetSO
+  _waves:
+  - {fileID: 11400000, guid: 2975fc8f0086b6a46b1fb0a96d6465bd, type: 2}
+  - {fileID: 11400000, guid: 0ad0ba43e37e8d04c8dd7ab4cbbb053d, type: 2}
+  - {fileID: 11400000, guid: b8a06f6e2d7bda1418f32d2e1ea82d0b, type: 2}
+  - {fileID: 11400000, guid: c61032a6f1df3d846a78a10b2c065196, type: 2}
+  - {fileID: 11400000, guid: a4df34d47c6271f4480b9cd7fdb4bbcb, type: 2}
+  _intermissionSeconds: 3
