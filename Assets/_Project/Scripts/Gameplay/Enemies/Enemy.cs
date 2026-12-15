@@ -11,14 +11,16 @@ namespace Game.Gameplay.Enemies
     /// returns to the pool.
     /// </summary>
     /// <remarks>
-    /// Milestone 1 has one enemy type, so this references <see cref="ChaserMotor"/> directly. A second
-    /// movement style will introduce a motor interface here.
+    /// What the enemy does (chase, keep distance and shoot, ...) comes from the
+    /// <see cref="IEnemyBehaviour"/> components on the same GameObject. They are found once in
+    /// <see cref="Initialize"/> (Unity can't serialize interface fields), so a new enemy type is a new
+    /// combination of components on a prefab, with no change here.
     /// </remarks>
     [DisallowMultipleComponent]
+    [RequireComponent(typeof(Rigidbody2D))]
     public sealed class Enemy : MonoBehaviour
     {
         [SerializeField] private Health _health;
-        [SerializeField] private ChaserMotor _motor;
         [SerializeField] private ContactDamage _contactDamage;
         [SerializeField] private HitFlash _hitFlash;
 
@@ -27,6 +29,8 @@ namespace Game.Gameplay.Enemies
 
         private EnemyDefinitionSO _definition;
         private IObjectPool<Enemy> _pool;
+        private Rigidbody2D _body;
+        private IEnemyBehaviour[] _behaviours;
         private bool _isAlive;
 
         /// <summary>Runtime stats, or null before <see cref="Initialize"/>.</summary>
@@ -41,7 +45,7 @@ namespace Game.Gameplay.Enemies
         /// </summary>
         public void Initialize(EnemyDefinitionSO definition, IObjectPool<Enemy> pool)
         {
-            if (_health == null || _motor == null || _contactDamage == null)
+            if (_health == null || _contactDamage == null)
             {
                 Debug.LogError($"{nameof(Enemy)} on '{name}' has unassigned references.", this);
                 return;
@@ -49,12 +53,24 @@ namespace Game.Gameplay.Enemies
 
             _definition = definition;
             _pool = pool;
+            _body = GetComponent<Rigidbody2D>();
             Stats = EnemyStats.FromDefinition(definition);
 
             _health.Initialize(Stats.MaxHealth);
             _health.Died -= OnDied;
             _health.Died += OnDied;
-            _motor.Initialize(Stats.MoveSpeed, Stats.Acceleration);
+
+            // One-time array, cached for the enemy's whole pooled lifetime.
+            _behaviours = GetComponents<IEnemyBehaviour>();
+            if (_behaviours.Length == 0)
+            {
+                Debug.LogWarning($"{nameof(Enemy)} on '{name}' has no {nameof(IEnemyBehaviour)} component; it will stand still.", this);
+            }
+
+            for (int i = 0; i < _behaviours.Length; i++)
+            {
+                _behaviours[i].Initialize(Stats);
+            }
         }
 
         /// <summary>
@@ -68,12 +84,15 @@ namespace Game.Gameplay.Enemies
             }
 
             _health.ResetToFull();
-            _motor.Stop();
-            _motor.SetTarget(target);
             _contactDamage.Configure(Stats.ContactDamage.Value, _definition.ContactDamageCooldown);
             if (_hitFlash != null)
             {
                 _hitFlash.ResetFlash();
+            }
+
+            for (int i = 0; i < _behaviours.Length; i++)
+            {
+                _behaviours[i].OnSpawn(target);
             }
 
             _isAlive = true;
@@ -98,11 +117,13 @@ namespace Game.Gameplay.Enemies
             _isAlive = false;
             if (_killedChannel != null)
             {
-                _killedChannel.Raise(new EnemyKilledInfo(_motor.Position, _definition.ScoreValue));
+                _killedChannel.Raise(new EnemyKilledInfo(_body.position, _definition.ScoreValue));
             }
 
-            _motor.SetTarget(null);
-            _motor.Stop();
+            for (int i = 0; i < _behaviours.Length; i++)
+            {
+                _behaviours[i].OnDespawn();
+            }
 
             if (_pool != null)
             {
@@ -118,7 +139,6 @@ namespace Game.Gameplay.Enemies
         private void Reset()
         {
             _health = GetComponent<Health>();
-            _motor = GetComponent<ChaserMotor>();
             _contactDamage = GetComponent<ContactDamage>();
             _hitFlash = GetComponent<HitFlash>();
         }

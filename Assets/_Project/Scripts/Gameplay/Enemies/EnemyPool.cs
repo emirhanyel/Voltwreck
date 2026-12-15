@@ -17,7 +17,7 @@ namespace Game.Gameplay.Enemies
 
         protected override Enemy Prefab => _definition != null ? _definition.Prefab : null;
 
-        /// <summary>Takes an enemy, places it at <paramref name="position"/>, and starts it chasing <paramref name="target"/>.</summary>
+        /// <summary>Takes an enemy, places it at <paramref name="position"/>, and starts its behaviours on <paramref name="target"/>.</summary>
         public Enemy Spawn(Vector2 position, Transform target)
         {
             _pendingPosition = position;

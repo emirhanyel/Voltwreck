@@ -6,31 +6,33 @@ namespace Game.Gameplay.Enemies
     /// <summary>Steers a Dynamic Rigidbody2D toward a target using <see cref="ChaserSteering"/>.</summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [DisallowMultipleComponent]
-    public sealed class ChaserMotor : MonoBehaviour
+    public sealed class ChaserMotor : MonoBehaviour, IEnemyBehaviour
     {
         private Rigidbody2D _body;
         private Stat _moveSpeed;
         private Stat _acceleration;
         private Transform _target;
 
-        /// <summary>World position of the body (the physics position, not the interpolated Transform).</summary>
-        public Vector2 Position => _body.position;
-
-        /// <summary>Gives the motor its stats. Until then it doesn't move the body.</summary>
-        public void Initialize(Stat moveSpeed, Stat acceleration)
+        /// <summary>Takes the speed stats. Until then it doesn't move the body.</summary>
+        public void Initialize(EnemyStats stats)
         {
-            _moveSpeed = moveSpeed;
-            _acceleration = acceleration;
+            _moveSpeed = stats.MoveSpeed;
+            _acceleration = stats.Acceleration;
         }
 
-        /// <summary>Sets what to chase. Null stops steering (the body coasts and is slowed by damping).</summary>
-        public void SetTarget(Transform target)
+        public void OnSpawn(Transform target)
         {
+            Stop();
             _target = target;
         }
 
-        /// <summary>Clears all velocity, e.g. when taken from or returned to a pool.</summary>
-        public void Stop()
+        public void OnDespawn()
+        {
+            _target = null;
+            Stop();
+        }
+
+        private void Stop()
         {
             _body.linearVelocity = Vector2.zero;
             _body.angularVelocity = 0f;
@@ -56,13 +58,7 @@ namespace Game.Gameplay.Enemies
         // Configures the body for a top-down chaser so the prefab setup can't get it wrong.
         private void Reset()
         {
-            var body = GetComponent<Rigidbody2D>();
-            body.bodyType = RigidbodyType2D.Dynamic;
-            body.gravityScale = 0f;
-            body.freezeRotation = true;
-            body.interpolation = RigidbodyInterpolation2D.Interpolate;
-            // A sleeping body stops reporting OnCollisionStay2D, which contact damage relies on.
-            body.sleepMode = RigidbodySleepMode2D.NeverSleep;
+            EnemyBodySetup.Configure(GetComponent<Rigidbody2D>());
         }
     }
 }
