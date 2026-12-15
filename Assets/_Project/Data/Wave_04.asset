@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Waves.WaveDefinitionSO
   _entries:
   - _enemy: {fileID: 11400000, guid: c27b3ba1aa2d8be4680ea1d2d9abfc77, type: 2}
-    _count: 20
+    _count: 14
+  - _enemy: {fileID: 11400000, guid: 47bad25eb63191840a9ed420dfc7186f, type: 2}
+    _count: 6
   _spawnInterval: 0.8
   _maxAlive: 12

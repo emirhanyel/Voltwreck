@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bf2463f30d970ab45b447f6c1faf1251, type: 3}
+  m_Name: EnemyDefinition_Gunner
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Enemies.EnemyDefinitionSO
+  _maxHealth: 20
+  _moveSpeed: 3.5
+  _acceleration: 10
+  _contactDamage: 5
+  _contactDamageCooldown: 1
+  _scoreValue: 25
+  _prefab: {fileID: 4241207386836495429, guid: f9c69c9ba9268154db8fd2242fb14aca, type: 3}
