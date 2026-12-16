@@ -1,3 +1,4 @@
+using System;
 using Game.Core.Timing;
 using UnityEngine;
 
@@ -8,6 +9,12 @@ namespace Game.Gameplay.Combat
     /// at most once per cooldown. Needs a non-trigger Collider2D and, on this object or the other,
     /// a Dynamic Rigidbody2D (Unity only reports contacts then).
     /// </summary>
+    /// <remarks>
+    /// Checks both the first contact (OnCollisionEnter2D) and every following step (OnCollisionStay2D):
+    /// a fast body can touch and separate within one physics step, and then Stay never fires.
+    /// The cooldown keeps Enter + Stay on the same step from hitting twice.
+    /// Zero damage is skipped entirely, so a harmless touch never starts the cooldown.
+    /// </remarks>
     [DisallowMultipleComponent]
     public sealed class ContactDamage : MonoBehaviour
     {
@@ -22,6 +29,9 @@ namespace Game.Gameplay.Combat
         private Collider2D _cachedCollider;
         private IDamageable _cachedDamageable;
 
+        /// <summary>Raised right after this component damaged a target.</summary>
+        public event Action DamageDealt;
+
         /// <summary>Sets the damage per hit and the seconds between hits. Also clears the cooldown.</summary>
         public void Configure(float damage, float cooldown)
         {
@@ -30,20 +40,36 @@ namespace Game.Gameplay.Combat
             _cooldown.Start(0f);
         }
 
+        /// <summary>Changes the damage per hit and keeps the running cooldown (unlike <see cref="Configure"/>).</summary>
+        public void SetDamage(float damage)
+        {
+            _damage = damage;
+        }
+
         private void FixedUpdate()
         {
             _cooldown.Tick(Time.fixedDeltaTime);
         }
 
+        // Called by Unity on the physics step the two colliders start touching.
+        private void OnCollisionEnter2D(Collision2D collision)
+        {
+            TryDamage(collision.collider);
+        }
+
         // Called by Unity every physics step while the two colliders touch.
         private void OnCollisionStay2D(Collision2D collision)
         {
-            if (!_cooldown.IsDone)
+            TryDamage(collision.collider);
+        }
+
+        private void TryDamage(Collider2D other)
+        {
+            if (_damage <= 0f || !_cooldown.IsDone)
             {
                 return;
             }
 
-            Collider2D other = collision.collider;
             if ((_targetMask.value & (1 << other.gameObject.layer)) == 0)
             {
                 return;
@@ -57,6 +83,7 @@ namespace Game.Gameplay.Combat
 
             target.TakeDamage(_damage);
             _cooldown.Start(_cooldownDuration);
+            DamageDealt?.Invoke();
         }
 
         private IDamageable Resolve(Collider2D other)
