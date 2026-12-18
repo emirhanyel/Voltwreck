@@ -6,12 +6,20 @@ namespace Game.Gameplay.Enemies
     /// <summary>Steers a Dynamic Rigidbody2D toward a target using <see cref="ChaserSteering"/>.</summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [DisallowMultipleComponent]
-    public sealed class ChaserMotor : MonoBehaviour, IEnemyBehaviour
+    public sealed class ChaserMotor : MonoBehaviour, IEnemyBehaviour, IFacingSource
     {
+        [Tooltip("Slower than this (units per second), it faces the target instead of its movement.")]
+        [SerializeField, Min(0f)] private float _minFacingSpeed = 0.3f;
+
         private Rigidbody2D _body;
         private Stat _moveSpeed;
         private Stat _acceleration;
         private Transform _target;
+
+        /// <summary>The movement direction, or toward the target when nearly stopped.</summary>
+        public Vector2 FacingDirection => _target == null
+            ? Vector2.zero
+            : FacingMath.DirectionOrFallback(_body.linearVelocity, (Vector2)_target.position - _body.position, _minFacingSpeed);
 
         /// <summary>Takes the speed stats. Until then it doesn't move the body.</summary>
         public void Initialize(EnemyStats stats)

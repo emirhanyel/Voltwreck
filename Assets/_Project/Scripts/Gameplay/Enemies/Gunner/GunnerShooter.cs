@@ -16,8 +16,11 @@ namespace Game.Gameplay.Enemies
     {
         [SerializeField] private GunnerConfigSO _config;
 
-        [Tooltip("Where bullets start. Empty = this object's position.")]
+        [Tooltip("Gun tip, where bullets start. Make it a child of the visual so it turns with the sprite. Empty = this object's position.")]
         [SerializeField] private Transform _muzzle;
+
+        [Tooltip("Walls the gun tip must not shoot through when it pokes past them (the Wall layer).")]
+        [SerializeField] private LayerMask _wallMask;
 
         [Tooltip("Optional wind-up visual.")]
         [SerializeField] private TelegraphCue _cue;
@@ -67,9 +70,9 @@ namespace Game.Gameplay.Enemies
                 return;
             }
 
-            Vector2 origin = MuzzlePosition();
+            // Range is measured from the body: the muzzle moves as the sprite turns.
             Vector2 targetPosition = _target.position;
-            bool inRange = GunnerFireController.IsInRange(origin, targetPosition, _config.FireRange);
+            bool inRange = GunnerFireController.IsInRange(transform.position, targetPosition, _config.FireRange);
 
             bool fire = _fire.Tick(Time.deltaTime, inRange);
             if (_cue != null)
@@ -79,6 +82,9 @@ namespace Game.Gameplay.Enemies
 
             if (fire)
             {
+                // Read after the cue has reset the visual's scale, which also moves the muzzle.
+                Vector2 origin = ShotOrigin();
+
                 // Aimed at where the target is now, at the end of the telegraph.
                 _launchChannel.Raise(new ProjectileLaunchRequest(
                     origin,
@@ -89,9 +95,18 @@ namespace Game.Gameplay.Enemies
             }
         }
 
-        private Vector2 MuzzlePosition()
+        private Vector2 ShotOrigin()
         {
-            return _muzzle != null ? (Vector2)_muzzle.position : (Vector2)transform.position;
+            Vector2 center = transform.position;
+            if (_muzzle == null)
+            {
+                return center;
+            }
+
+            // The gun tip reaches past the collider, so up against a thin wall it can be on the far side.
+            // Starting from the center instead makes the bullet hit that wall.
+            Vector2 muzzle = _muzzle.position;
+            return Physics2D.Linecast(center, muzzle, _wallMask) ? center : muzzle;
         }
 
         // Editor-only: fills in references found on this object and its children.

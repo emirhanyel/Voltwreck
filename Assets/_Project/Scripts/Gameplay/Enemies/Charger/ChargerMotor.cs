@@ -18,7 +18,7 @@ namespace Game.Gameplay.Enemies
     /// </remarks>
     [RequireComponent(typeof(Rigidbody2D))]
     [DisallowMultipleComponent]
-    public sealed class ChargerMotor : MonoBehaviour, IEnemyBehaviour
+    public sealed class ChargerMotor : MonoBehaviour, IEnemyBehaviour, IFacingSource
     {
         // Enough to find a facing wall when the sweep touches several colliders.
         private const int MaxWallHits = 4;
@@ -43,6 +43,34 @@ namespace Game.Gameplay.Enemies
         private Stat _baseContactDamage;
         private Transform _target;
         private bool _hitTargetThisDash;
+
+        /// <summary>
+        /// Toward the target while approaching, along the locked dash during the wind-up and dash, and
+        /// zero (keep the facing) while recovering.
+        /// </summary>
+        public Vector2 FacingDirection
+        {
+            get
+            {
+                if (_brain == null || _target == null)
+                {
+                    return Vector2.zero;
+                }
+
+                switch (_brain.Phase)
+                {
+                    case ChargerPhase.Approach:
+                        return (Vector2)_target.position - _body.position;
+
+                    case ChargerPhase.WindUp:
+                    case ChargerPhase.Dash:
+                        return _brain.DashDirection;
+
+                    default: // Recover
+                        return Vector2.zero;
+                }
+            }
+        }
 
         public void Initialize(EnemyStats stats)
         {

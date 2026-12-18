@@ -10,7 +10,7 @@ namespace Game.Gameplay.Enemies
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [DisallowMultipleComponent]
-    public sealed class GunnerMotor : MonoBehaviour, IEnemyBehaviour
+    public sealed class GunnerMotor : MonoBehaviour, IEnemyBehaviour, IFacingSource
     {
         [SerializeField] private GunnerConfigSO _config;
 
@@ -19,6 +19,10 @@ namespace Game.Gameplay.Enemies
         private Stat _moveSpeed;
         private Stat _acceleration;
         private Transform _target;
+
+        /// <summary>Always toward the target, also while strafing.</summary>
+        public Vector2 FacingDirection =>
+            _target == null ? Vector2.zero : (Vector2)_target.position - _body.position;
 
         public void Initialize(EnemyStats stats)
         {
