@@ -1,3 +1,4 @@
+using Game.Core.Events;
 using Game.Core.Timing;
 using Game.Gameplay.Combat;
 using UnityEngine;
@@ -28,6 +29,9 @@ namespace Game.Gameplay.Weapons
 
         [Tooltip("Whether trigger colliders count as hits.")]
         [SerializeField] private bool _hitTriggers;
+
+        [Tooltip("Optional. Raised on every hit (hit sparks). Leave empty for projectiles without hit effects.")]
+        [SerializeField] private ProjectileHitEventChannelSO _hitChannel;
 
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[MaxHitsPerCast];
         private readonly Countdown _lifetime = new Countdown();
@@ -113,6 +117,11 @@ namespace Game.Gameplay.Weapons
 
         private void OnHit(RaycastHit2D hit)
         {
+            if (_hitChannel != null)
+            {
+                _hitChannel.Raise(new ProjectileHitInfo(hit.point, hit.normal));
+            }
+
             if (hit.collider.TryGetComponent(out IDamageable damageable))
             {
                 damageable.TakeDamage(_damage);

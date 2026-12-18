@@ -87,6 +87,30 @@ namespace Game.Gameplay.Flow
         }
 
         /// <summary>
+        /// Slows time for a moment (see <see cref="PlayingState.StartHitStop"/>). Ignored unless playing,
+        /// so it can never unfreeze a pause or Game Over.
+        /// </summary>
+        /// <param name="duration">Real (unscaled) seconds.</param>
+        /// <param name="timeScale">Time scale meanwhile.</param>
+        public void RequestHitStop(float duration, float timeScale)
+        {
+            if (IsPlaying)
+            {
+                _playing.StartHitStop(duration, timeScale);
+            }
+        }
+
+        /// <summary>Advances a running hit-stop. Does nothing unless playing.</summary>
+        /// <param name="unscaledDeltaTime">Real seconds since the last call.</param>
+        public void TickHitStop(float unscaledDeltaTime)
+        {
+            if (IsPlaying)
+            {
+                _playing.TickHitStop(unscaledDeltaTime);
+            }
+        }
+
+        /// <summary>
         /// Playing -> Paused. Ignored in any other state: before the run, in GameOver, and when already
         /// paused (the first reason is kept).
         /// </summary>

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Game.Gameplay.Weapons
@@ -16,6 +17,9 @@ namespace Game.Gameplay.Weapons
 
         private readonly FireCooldown _cooldown = new FireCooldown();
         private WeaponStats _stats;
+
+        /// <summary>Raised once per shot, e.g. for the muzzle flash.</summary>
+        public event Action Fired;
 
         public void Initialize(WeaponStats stats)
         {
@@ -47,6 +51,7 @@ namespace Game.Gameplay.Weapons
                 _stats.ProjectileSpeed.Value,
                 _stats.ProjectileLifetime.Value,
                 _stats.Damage.Value);
+            Fired?.Invoke();
         }
     }
 }

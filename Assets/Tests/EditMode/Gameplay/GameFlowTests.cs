@@ -481,5 +481,111 @@ namespace Game.Tests.EditMode.Gameplay
             Assert.AreEqual(0, _score.Score);
             Assert.AreEqual(PauseReason.None, _flow.PauseReason);
         }
+
+        private const float StopSeconds = 0.04f;
+        private const float StopScale = 0.05f;
+
+        private void StartRunWithHitStop()
+        {
+            _flow.StartRun();
+            _flow.RequestHitStop(StopSeconds, StopScale);
+        }
+
+        [Test]
+        public void HitStop_SlowsTime_ThenRestoresNormalSpeed()
+        {
+            StartRunWithHitStop();
+            Assert.AreEqual(StopScale, _time.Value);
+
+            _flow.TickHitStop(0.03f);
+            Assert.AreEqual(StopScale, _time.Value);
+
+            _flow.TickHitStop(0.02f);
+            Assert.AreEqual(1f, _time.Value);
+            Assert.IsTrue(_flow.IsPlaying);
+        }
+
+        [Test]
+        public void HitStop_RequestedAgain_DoesNotAddUp()
+        {
+            StartRunWithHitStop();
+            _flow.RequestHitStop(StopSeconds, StopScale);
+            _flow.RequestHitStop(0.01f, StopScale);
+
+            _flow.TickHitStop(0.03f);
+            Assert.AreEqual(StopScale, _time.Value, "a shorter request must not cut the stop short");
+
+            _flow.TickHitStop(0.011f);
+            Assert.AreEqual(1f, _time.Value);
+        }
+
+        [Test]
+        public void HitStop_WithZeroDuration_DoesNothing()
+        {
+            _flow.StartRun();
+            _flow.RequestHitStop(0f, StopScale);
+            Assert.AreEqual(1f, _time.Value);
+        }
+
+        [Test]
+        public void Pause_DuringHitStop_StaysFrozen_AndResumesAtNormalSpeed()
+        {
+            StartRunWithHitStop();
+            _flow.Pause(PauseReason.FocusLost);
+            Assert.AreEqual(0f, _time.Value);
+
+            _flow.TickHitStop(1f);
+            Assert.AreEqual(0f, _time.Value);
+
+            _flow.Resume();
+            Assert.AreEqual(1f, _time.Value);
+        }
+
+        [Test]
+        public void PlayerDied_DuringHitStop_StaysFrozen()
+        {
+            StartRunWithHitStop();
+            _flow.HandlePlayerDied();
+            _flow.TickHitStop(1f);
+            Assert.AreEqual(0f, _time.Value);
+        }
+
+        [Test]
+        public void AllWavesCleared_DuringHitStop_StaysFrozen()
+        {
+            StartRunWithHitStop();
+            _flow.HandleAllWavesCleared();
+            _flow.TickHitStop(1f);
+            Assert.AreEqual(0f, _time.Value);
+        }
+
+        [Test]
+        public void HitStop_WhilePausedOrGameOver_IsIgnored()
+        {
+            _flow.StartRun(true);
+            _flow.RequestHitStop(StopSeconds, StopScale);
+            Assert.AreEqual(0f, _time.Value);
+
+            _flow.HandlePlayerDied();
+            _flow.RequestHitStop(StopSeconds, StopScale);
+            Assert.AreEqual(0f, _time.Value);
+        }
+
+        [Test]
+        public void HitStop_BeforeStart_IsIgnored()
+        {
+            float before = _time.Value;
+            _flow.RequestHitStop(StopSeconds, StopScale);
+            _flow.TickHitStop(1f);
+            Assert.AreEqual(before, _time.Value);
+        }
+
+        [Test]
+        public void Shutdown_DuringHitStop_RestoresNormalSpeed()
+        {
+            StartRunWithHitStop();
+            _flow.Shutdown();
+            Assert.AreEqual(1f, _time.Value);
+        }
     }
 }

@@ -14,11 +14,22 @@ namespace Game.Gameplay.Cameras
         [Tooltip("Seconds to roughly catch up with the target. 0 = locked to it.")]
         [SerializeField, Min(0f)] private float _smoothTime = 0.15f;
 
+        [Tooltip("Optional. Its offset is added on top of the follow position.")]
+        [SerializeField] private CameraShake _shake;
+
+        // The smoothed position without shake. Smoothing from transform.position instead would feed
+        // the shake back into the follow, and the two would fight.
+        private Vector3 _followPosition;
         private Vector3 _velocity;
 
         public void SetTarget(Transform target)
         {
             _target = target;
+        }
+
+        private void Awake()
+        {
+            _followPosition = transform.position;
         }
 
         // LateUpdate runs after all Updates and after the target's interpolated physics pose
@@ -30,10 +41,17 @@ namespace Game.Gameplay.Cameras
                 return;
             }
 
-            Vector3 position = transform.position;
-            Vector3 targetPosition = _target.position;
-            var goal = new Vector3(targetPosition.x, targetPosition.y, position.z);
-            transform.position = Vector3.SmoothDamp(position, goal, ref _velocity, _smoothTime);
+            float deltaTime = Time.deltaTime;
+            if (deltaTime > 0f)
+            {
+                Vector3 targetPosition = _target.position;
+                var goal = new Vector3(targetPosition.x, targetPosition.y, _followPosition.z);
+                _followPosition = Vector3.SmoothDamp(_followPosition, goal, ref _velocity, _smoothTime);
+            }
+
+            // Also while frozen, so a shake cleared on Game Over re-centers the camera.
+            Vector2 offset = _shake != null ? _shake.Advance(deltaTime) : Vector2.zero;
+            transform.position = _followPosition + (Vector3)offset;
         }
     }
 }

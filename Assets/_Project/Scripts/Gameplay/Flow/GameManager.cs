@@ -1,4 +1,5 @@
 using Game.Core.Events;
+using Game.Gameplay.Effects;
 using Game.Gameplay.Scoring;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -37,6 +38,10 @@ namespace Game.Gameplay.Flow
         [SerializeField] private IntEventChannelSO _killsChanged;
         [SerializeField] private RunEndedEventChannelSO _runEnded;
         [SerializeField] private PauseChangedEventChannelSO _pauseChanged;
+
+        [Header("Game feel")]
+        [Tooltip("Optional: hit-stop on enemy death. Without it there is no hit-stop.")]
+        [SerializeField] private GameFeelConfigSO _gameFeel;
 
         [Header("Start")]
         [Tooltip("Start the first run of the session paused behind the 'click to play' overlay. "
@@ -80,6 +85,7 @@ namespace Game.Gameplay.Flow
             _score.Changed += OnScoreChanged;
             _flow.RunEnded += OnRunEnded;
             _flow.PauseChanged += OnPauseChanged;
+            _enemyKilled.OnEventRaised += OnEnemyKilled;
             _playerDied.OnEventRaised += OnPlayerDied;
             _restartRequested.OnEventRaised += OnRestartRequested;
             _focusLost.OnEventRaised += OnFocusLost;
@@ -100,6 +106,7 @@ namespace Game.Gameplay.Flow
             _score.Changed -= OnScoreChanged;
             _flow.RunEnded -= OnRunEnded;
             _flow.PauseChanged -= OnPauseChanged;
+            _enemyKilled.OnEventRaised -= OnEnemyKilled;
             _playerDied.OnEventRaised -= OnPlayerDied;
             _restartRequested.OnEventRaised -= OnRestartRequested;
             _focusLost.OnEventRaised -= OnFocusLost;
@@ -135,11 +142,26 @@ namespace Game.Gameplay.Flow
             _flow.Tick(Time.deltaTime);
         }
 
+        // LateUpdate: after every kill of this frame, so the hit-stop length doesn't depend on
+        // which object Unity happens to update first.
+        private void LateUpdate()
+        {
+            _flow.TickHitStop(Time.unscaledDeltaTime);
+        }
+
         private void OnDestroy()
         {
             // Safety net: time scale is global and survives scene loads, so never leave it at 0.
             _flow?.Shutdown();
             _score?.Dispose();
+        }
+
+        private void OnEnemyKilled(EnemyKilledInfo info)
+        {
+            if (_gameFeel != null)
+            {
+                _flow.RequestHitStop(_gameFeel.HitStopDuration, _gameFeel.HitStopTimeScale);
+            }
         }
 
         private void OnPlayerDied()
