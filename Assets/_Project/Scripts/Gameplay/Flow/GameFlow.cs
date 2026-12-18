@@ -11,8 +11,11 @@ namespace Game.Gameplay.Flow
     /// holds the transition rules. <see cref="GameManager"/> adapts it to Unity.
     /// </summary>
     /// <remarks>
-    /// Current flow: StartRun -> Playing --player died / all waves cleared--> GameOver (lost / won).
-    /// To add a state (Menu, UpgradeSelect, Paused, Results): write an <see cref="IState"/> class,
+    /// Current flow:
+    /// StartRun -> Playing (or Paused, first start) &lt;--pause / resume--&gt; Paused;
+    /// Playing or Paused --player died / all waves cleared--> GameOver (lost / won).
+    /// GameOver ignores pause and resume.
+    /// To add a state (Menu, UpgradeSelect, Results): write an <see cref="IState"/> class,
     /// create it in the constructor, and add a method here that checks the current state and changes it.
     /// </remarks>
     public sealed class GameFlow
@@ -20,24 +23,38 @@ namespace Game.Gameplay.Flow
         private readonly StateMachine _machine = new StateMachine();
         private readonly RunContext _context;
         private readonly PlayingState _playing;
+        private readonly PausedState _paused;
         private readonly GameOverState _gameOver;
 
         /// <summary>Raised once per run when it ends, with its results.</summary>
         public event Action<RunSummary> RunEnded;
+
+        /// <summary>
+        /// Raised when the run is paused (with the reason) or leaves the paused state
+        /// (with <see cref="Core.Events.PauseReason.None"/>, also when it leaves for GameOver).
+        /// </summary>
+        public event Action<PauseReason> PauseChanged;
 
         /// <summary>Creates the flow. No state is entered until <see cref="StartRun"/>.</summary>
         public GameFlow(ScoreModel score, ITimeScale timeScale)
         {
             _context = new RunContext(score, timeScale);
             _playing = new PlayingState(_context);
+            _paused = new PausedState(_context);
             _gameOver = new GameOverState(_context, OnRunEnded);
         }
 
         /// <summary>The current state, or null before <see cref="StartRun"/> / after <see cref="Shutdown"/>.</summary>
         public IState CurrentState => _machine.CurrentState;
 
-        /// <summary>True while a run is in progress.</summary>
+        /// <summary>True while a run is in progress and not paused.</summary>
         public bool IsPlaying => _machine.CurrentState == _playing;
+
+        /// <summary>True while the run is on hold; see <see cref="PauseReason"/>.</summary>
+        public bool IsPaused => _machine.CurrentState == _paused;
+
+        /// <summary>Why the run is paused, or <see cref="Core.Events.PauseReason.None"/> when it is not.</summary>
+        public PauseReason PauseReason { get; private set; }
 
         /// <summary>True after the run ended (won or lost), until shutdown.</summary>
         public bool IsGameOver => _machine.CurrentState == _gameOver;
@@ -48,11 +65,19 @@ namespace Game.Gameplay.Flow
         /// <summary>Seconds played in this run.</summary>
         public float ElapsedSeconds => _context.ElapsedSeconds;
 
-        /// <summary>Resets score and clock and enters Playing.</summary>
-        public void StartRun()
+        /// <summary>Resets score and clock and enters Playing, or Paused (first start) if asked.</summary>
+        /// <param name="startPaused">Start behind the "click to play" pause, e.g. on the first load of a session.</param>
+        public void StartRun(bool startPaused = false)
         {
             _context.ResetRun();
-            _machine.ChangeState(_playing);
+            if (startPaused)
+            {
+                EnterPaused(PauseReason.FirstStart);
+            }
+            else
+            {
+                ChangeTo(_playing);
+            }
         }
 
         /// <summary>Advances the current state.</summary>
@@ -61,32 +86,81 @@ namespace Game.Gameplay.Flow
             _machine.Tick(deltaTime);
         }
 
-        /// <summary>Playing -> GameOver. Ignored in any other state (e.g. a second death event).</summary>
-        public void HandlePlayerDied()
+        /// <summary>
+        /// Playing -> Paused. Ignored in any other state: before the run, in GameOver, and when already
+        /// paused (the first reason is kept).
+        /// </summary>
+        /// <param name="reason">Why the run pauses. <see cref="Core.Events.PauseReason.None"/> is ignored.</param>
+        public void Pause(PauseReason reason)
         {
-            if (IsPlaying)
+            if (IsPlaying && reason != PauseReason.None)
             {
-                _machine.ChangeState(_gameOver);
+                EnterPaused(reason);
+            }
+        }
+
+        /// <summary>Paused -> Playing, keeping the run (score, clock, waves). Ignored in any other state.</summary>
+        public void Resume()
+        {
+            if (IsPaused)
+            {
+                ChangeTo(_playing);
             }
         }
 
         /// <summary>
-        /// Playing -> GameOver as a win. Ignored in any other state, so whichever of death or win
+        /// Playing or Paused -> GameOver. Ignored in any other state (e.g. a second death event).
+        /// Paused is accepted so a death arriving in the same frame as a pause is never lost.
+        /// </summary>
+        public void HandlePlayerDied()
+        {
+            if (IsPlaying || IsPaused)
+            {
+                ChangeTo(_gameOver);
+            }
+        }
+
+        /// <summary>
+        /// Playing or Paused -> GameOver as a win. Ignored in any other state, so whichever of death or win
         /// arrives first decides the outcome.
         /// </summary>
         public void HandleAllWavesCleared()
         {
-            if (IsPlaying)
+            if (IsPlaying || IsPaused)
             {
                 _context.Won = true;
-                _machine.ChangeState(_gameOver);
+                ChangeTo(_gameOver);
             }
         }
 
         /// <summary>Exits the current state (restoring time scale 1). Call before reloading or leaving the scene.</summary>
         public void Shutdown()
         {
-            _machine.Stop();
+            ChangeTo(null);
+        }
+
+        private void EnterPaused(PauseReason reason)
+        {
+            _machine.ChangeState(_paused);
+            SetPauseReason(reason);
+        }
+
+        // Every transition except into Paused goes through here, so leaving Paused always reports None.
+        private void ChangeTo(IState next)
+        {
+            _machine.ChangeState(next);
+            SetPauseReason(PauseReason.None);
+        }
+
+        private void SetPauseReason(PauseReason reason)
+        {
+            if (PauseReason == reason)
+            {
+                return;
+            }
+
+            PauseReason = reason;
+            PauseChanged?.Invoke(reason);
         }
 
         private void OnRunEnded(RunSummary summary)

@@ -8,12 +8,14 @@ namespace Game.Gameplay.Flow
     /// <summary>
     /// Scene object that owns the run: builds the <see cref="ScoreModel"/> and <see cref="GameFlow"/>,
     /// ticks the flow, and connects it to the event channels (player died, all waves cleared, restart,
-    /// score/kills, run ended).
+    /// score/kills, run ended, focus lost / resume, pause changed).
     /// A thin adapter: the rules live in <see cref="GameFlow"/>.
     /// </summary>
     /// <remarks>
     /// The run starts in Start, not Awake: Unity calls every object's Awake and OnEnable before any Start,
-    /// so by then all UI listeners have subscribed and receive the initial score of 0.
+    /// so by then all UI listeners have subscribed and receive the initial score of 0 and the first pause.
+    /// Only the first run of a session starts paused: Restart reloads the scene, and by then the
+    /// (WebGL) canvas already has keyboard focus.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class GameManager : MonoBehaviour
@@ -25,11 +27,24 @@ namespace Game.Gameplay.Flow
         [SerializeField] private VoidEventChannelSO _restartRequested;
         [Tooltip("Raised by the WaveSpawner after the last wave. Optional: without it a run can only be lost.")]
         [SerializeField] private VoidEventChannelSO _allWavesCleared;
+        [Tooltip("Raised by the ApplicationFocusRelay when the app loses focus or is backgrounded.")]
+        [SerializeField] private VoidEventChannelSO _focusLost;
+        [Tooltip("Raised by the pause overlay when the player clicks or taps it.")]
+        [SerializeField] private VoidEventChannelSO _resumeRequested;
 
         [Header("Raises")]
         [SerializeField] private IntEventChannelSO _scoreChanged;
         [SerializeField] private IntEventChannelSO _killsChanged;
         [SerializeField] private RunEndedEventChannelSO _runEnded;
+        [SerializeField] private PauseChangedEventChannelSO _pauseChanged;
+
+        [Header("Start")]
+        [Tooltip("Start the first run of the session paused behind the 'click to play' overlay. "
+            + "On WebGL that first click is what gives the canvas keyboard focus.")]
+        [SerializeField] private bool _startPausedOnFirstLoad = true;
+
+        // Static: survives the scene reload done by Restart, so only the first load starts paused.
+        private static bool _hasStartedThisSession;
 
         private ScoreModel _score;
         private GameFlow _flow;
@@ -38,7 +53,8 @@ namespace Game.Gameplay.Flow
         private void Awake()
         {
             if (_enemyKilled == null || _playerDied == null || _restartRequested == null
-                || _scoreChanged == null || _killsChanged == null || _runEnded == null)
+                || _scoreChanged == null || _killsChanged == null || _runEnded == null
+                || _focusLost == null || _resumeRequested == null || _pauseChanged == null)
             {
                 Debug.LogError($"{nameof(GameManager)} on '{name}' has unassigned channels.", this);
                 enabled = false;
@@ -63,8 +79,11 @@ namespace Game.Gameplay.Flow
 
             _score.Changed += OnScoreChanged;
             _flow.RunEnded += OnRunEnded;
+            _flow.PauseChanged += OnPauseChanged;
             _playerDied.OnEventRaised += OnPlayerDied;
             _restartRequested.OnEventRaised += OnRestartRequested;
+            _focusLost.OnEventRaised += OnFocusLost;
+            _resumeRequested.OnEventRaised += OnResumeRequested;
             if (_allWavesCleared != null)
             {
                 _allWavesCleared.OnEventRaised += OnAllWavesCleared;
@@ -80,17 +99,35 @@ namespace Game.Gameplay.Flow
 
             _score.Changed -= OnScoreChanged;
             _flow.RunEnded -= OnRunEnded;
+            _flow.PauseChanged -= OnPauseChanged;
             _playerDied.OnEventRaised -= OnPlayerDied;
             _restartRequested.OnEventRaised -= OnRestartRequested;
+            _focusLost.OnEventRaised -= OnFocusLost;
+            _resumeRequested.OnEventRaised -= OnResumeRequested;
             if (_allWavesCleared != null)
             {
                 _allWavesCleared.OnEventRaised -= OnAllWavesCleared;
             }
         }
 
+        // Statics are not reset when "Enter Play Mode Options" skips the domain reload; this resets them
+        // at the start of every play session (and every app launch) anyway.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetSessionState()
+        {
+            _hasStartedThisSession = false;
+        }
+
         private void Start()
         {
-            _flow?.StartRun();
+            if (_flow == null)
+            {
+                return;
+            }
+
+            bool startPaused = _startPausedOnFirstLoad && !_hasStartedThisSession;
+            _hasStartedThisSession = true;
+            _flow.StartRun(startPaused);
         }
 
         private void Update()
@@ -108,6 +145,16 @@ namespace Game.Gameplay.Flow
         private void OnPlayerDied()
         {
             _flow.HandlePlayerDied();
+        }
+
+        private void OnFocusLost()
+        {
+            _flow.Pause(PauseReason.FocusLost);
+        }
+
+        private void OnResumeRequested()
+        {
+            _flow.Resume();
         }
 
         private void OnAllWavesCleared()
@@ -136,6 +183,11 @@ namespace Game.Gameplay.Flow
         private void OnRunEnded(RunSummary summary)
         {
             _runEnded.Raise(summary);
+        }
+
+        private void OnPauseChanged(PauseReason reason)
+        {
+            _pauseChanged.Raise(reason);
         }
     }
 }

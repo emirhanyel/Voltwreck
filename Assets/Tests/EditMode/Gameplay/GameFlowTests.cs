@@ -242,5 +242,244 @@ namespace Game.Tests.EditMode.Gameplay
 
             Assert.AreEqual(0, score);
         }
+
+        // ---- Pause / resume ----
+
+        private List<PauseReason> RecordPauseChanges()
+        {
+            var changes = new List<PauseReason>();
+            _flow.PauseChanged += r => changes.Add(r);
+            return changes;
+        }
+
+        [Test]
+        public void Pause_WhilePlaying_FreezesTime_AndRaisesReasonOnce()
+        {
+            _flow.StartRun();
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.FocusLost);
+
+            Assert.IsTrue(_flow.IsPaused);
+            Assert.IsFalse(_flow.IsPlaying);
+            Assert.AreEqual(PauseReason.FocusLost, _flow.PauseReason);
+            Assert.AreEqual(0f, _time.Value);
+            CollectionAssert.AreEqual(new[] { PauseReason.FocusLost }, changes);
+        }
+
+        [Test]
+        public void Resume_ReturnsToPlaying_KeepsRun_AndRaisesNone()
+        {
+            _flow.StartRun();
+            Kill(10);
+            _flow.Tick(4f);
+            _flow.Pause(PauseReason.FocusLost);
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Resume();
+
+            Assert.IsTrue(_flow.IsPlaying);
+            Assert.AreEqual(PauseReason.None, _flow.PauseReason);
+            Assert.AreEqual(1f, _time.Value);
+            Assert.AreEqual(10, _score.Score);
+            Assert.AreEqual(1, _score.Kills);
+            Assert.AreEqual(4f, _flow.ElapsedSeconds, 1e-5f);
+            CollectionAssert.AreEqual(new[] { PauseReason.None }, changes);
+        }
+
+        [Test]
+        public void Resume_ThenScoringAndClockContinue()
+        {
+            _flow.StartRun();
+            _flow.Pause(PauseReason.FocusLost);
+            _flow.Resume();
+
+            Kill(5);
+            _flow.Tick(2f);
+
+            Assert.AreEqual(5, _score.Score);
+            Assert.AreEqual(2f, _flow.ElapsedSeconds, 1e-5f);
+        }
+
+        [Test]
+        public void FocusLostTwice_PausesOnce()
+        {
+            _flow.StartRun();
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.FocusLost);
+            _flow.Pause(PauseReason.FocusLost);
+
+            Assert.IsTrue(_flow.IsPaused);
+            Assert.AreEqual(1, changes.Count);
+        }
+
+        [Test]
+        public void Pause_WhileFirstStartPause_KeepsFirstStartReason()
+        {
+            _flow.StartRun(startPaused: true);
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.FocusLost);
+
+            Assert.AreEqual(PauseReason.FirstStart, _flow.PauseReason);
+            Assert.IsEmpty(changes);
+        }
+
+        [Test]
+        public void Pause_WithReasonNone_IsIgnored()
+        {
+            _flow.StartRun();
+
+            _flow.Pause(PauseReason.None);
+
+            Assert.IsTrue(_flow.IsPlaying);
+            Assert.AreEqual(1f, _time.Value);
+        }
+
+        [Test]
+        public void Resume_WhilePlaying_DoesNothing()
+        {
+            _flow.StartRun();
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Resume();
+
+            Assert.IsTrue(_flow.IsPlaying);
+            Assert.IsEmpty(changes);
+        }
+
+        [Test]
+        public void PauseAndResume_BeforeStart_AreIgnored()
+        {
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.FocusLost);
+            _flow.Resume();
+
+            Assert.IsNull(_flow.CurrentState);
+            Assert.AreEqual(0.5f, _time.Value); // untouched
+            Assert.IsEmpty(changes);
+        }
+
+        [Test]
+        public void Pause_InGameOver_IsIgnored_StaysFrozen()
+        {
+            _flow.StartRun();
+            _flow.HandlePlayerDied();
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.FocusLost);
+
+            Assert.IsTrue(_flow.IsGameOver);
+            Assert.AreEqual(0f, _time.Value);
+            Assert.AreEqual(1, _runsEnded.Count);
+            Assert.IsEmpty(changes);
+        }
+
+        [Test]
+        public void Resume_InGameOver_IsIgnored_StaysFrozen()
+        {
+            _flow.StartRun();
+            _flow.HandlePlayerDied();
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Resume();
+
+            Assert.IsTrue(_flow.IsGameOver);
+            Assert.AreEqual(0f, _time.Value);
+            Assert.AreEqual(1, _runsEnded.Count);
+            Assert.IsEmpty(changes);
+        }
+
+        [Test]
+        public void StartRun_Paused_EntersFirstStartPause_ThenResumeStartsPlaying()
+        {
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.StartRun(startPaused: true);
+
+            Assert.IsTrue(_flow.IsPaused);
+            Assert.AreEqual(PauseReason.FirstStart, _flow.PauseReason);
+            Assert.AreEqual(0f, _time.Value);
+            Assert.AreEqual(0f, _flow.ElapsedSeconds);
+
+            _flow.Resume();
+
+            Assert.IsTrue(_flow.IsPlaying);
+            Assert.AreEqual(1f, _time.Value);
+            CollectionAssert.AreEqual(new[] { PauseReason.FirstStart, PauseReason.None }, changes);
+        }
+
+        [Test]
+        public void Paused_DoesNotTickClock_OrCountKills()
+        {
+            _flow.StartRun();
+            _flow.Tick(1f);
+            _flow.Pause(PauseReason.FocusLost);
+
+            _flow.Tick(5f);
+            Kill(100);
+
+            Assert.AreEqual(1f, _flow.ElapsedSeconds, 1e-5f);
+            Assert.AreEqual(0, _score.Score);
+        }
+
+        [Test]
+        public void PlayerDied_WhilePaused_EndsRunAsLoss_AndClearsPause()
+        {
+            _flow.StartRun();
+            _flow.Pause(PauseReason.FocusLost);
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.HandlePlayerDied();
+
+            Assert.IsTrue(_flow.IsGameOver);
+            Assert.AreEqual(0f, _time.Value);
+            Assert.AreEqual(1, _runsEnded.Count);
+            Assert.IsFalse(_runsEnded[0].Won);
+            Assert.AreEqual(PauseReason.None, _flow.PauseReason);
+            CollectionAssert.AreEqual(new[] { PauseReason.None }, changes);
+        }
+
+        [Test]
+        public void AllWavesCleared_WhilePaused_EndsRunAsWin()
+        {
+            _flow.StartRun();
+            _flow.Pause(PauseReason.FocusLost);
+
+            _flow.HandleAllWavesCleared();
+
+            Assert.IsTrue(_flow.IsGameOver);
+            Assert.IsTrue(_runsEnded[0].Won);
+        }
+
+        [Test]
+        public void Shutdown_WhilePaused_RestoresNormalSpeed_AndClearsPause()
+        {
+            _flow.StartRun();
+            _flow.Pause(PauseReason.FocusLost);
+
+            _flow.Shutdown();
+
+            Assert.IsNull(_flow.CurrentState);
+            Assert.AreEqual(1f, _time.Value);
+            Assert.AreEqual(PauseReason.None, _flow.PauseReason);
+        }
+
+        [Test]
+        public void StartRun_WhilePaused_ResetsRun_AndStartsPlaying()
+        {
+            _flow.StartRun();
+            Kill(10);
+            _flow.Pause(PauseReason.FocusLost);
+
+            _flow.StartRun();
+
+            Assert.IsTrue(_flow.IsPlaying);
+            Assert.AreEqual(1f, _time.Value);
+            Assert.AreEqual(0, _score.Score);
+            Assert.AreEqual(PauseReason.None, _flow.PauseReason);
+        }
     }
 }

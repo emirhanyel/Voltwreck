@@ -66,6 +66,14 @@ namespace Game.Gameplay.Player
 
         private void Update()
         {
+            // Frozen (paused or game over, time scale 0): ignore input. Otherwise the click that resumes
+            // the game would fire a shot, because a ready weapon fires even with deltaTime 0.
+            if (Time.deltaTime <= 0f)
+            {
+                _motor.SetMoveInput(Vector2.zero);
+                return;
+            }
+
             Vector2 move = _input.Move;
             _motor.SetMoveInput(move);
             _aim.Tick(_input.AimStick, _input.LastAimInputWasPointer, _input.PointerScreenPosition, move);

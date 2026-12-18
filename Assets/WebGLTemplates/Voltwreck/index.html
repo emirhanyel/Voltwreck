@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <!-- Lock the layout viewport to the device width and disable pinch/double-tap zoom on mobile. -->
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>{{{ PRODUCT_NAME }}}</title>
+#if SHOW_DIAGNOSTICS
+    <link rel="stylesheet" href="<<<TemplateData/diagnostics.css>>>">
+    <script src="<<<TemplateData/diagnostics.js>>>"></script>
+#endif
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;            /* no scrollbars, ever */
+        background: #000;
+        overscroll-behavior: none;   /* no pull-to-refresh / rubber-band on mobile */
+      }
+
+      /* The canvas always covers the whole viewport (or the itch.io iframe).
+         Unity reads the canvas CSS size every frame and resizes its render target to match,
+         so window resizes and fullscreen changes need no extra JS. */
+      #unity-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #000;
+        outline: none;
+        touch-action: none;                    /* no browser pan/zoom gestures on the canvas */
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;           /* no iOS long-press callout */
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      /* Thin loading bar, centred. Removed once the game has started. */
+      #loading-bar {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: 40%;
+        max-width: 320px;
+        height: 4px;
+        transform: translate(-50%, -50%);
+        background: #222;
+        border-radius: 2px;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #loading-bar-fill {
+        width: 0%;
+        height: 100%;
+        background: #4fd1ff;
+        transition: width 0.15s linear;
+      }
+
+      /* Error/warning messages from the Unity loader. */
+      #message {
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: 0;
+        padding: 8px 12px;
+        font: 14px sans-serif;
+        color: #fff;
+        text-align: center;
+        display: none;
+      }
+#if SHOW_DIAGNOSTICS
+      #diagnostics-icon {
+        position: fixed;
+        right: 0;
+        bottom: 10px;
+      }
+#endif
+    </style>
+  </head>
+  <body>
+    <canvas id="unity-canvas" width={{{ WIDTH }}} height={{{ HEIGHT }}} tabindex="-1"></canvas>
+    <div id="loading-bar"><div id="loading-bar-fill"></div></div>
+    <div id="message"></div>
+#if SHOW_DIAGNOSTICS
+    <img id="diagnostics-icon" src="TemplateData/webmemd-icon.png">
+#endif
+    <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var loadingBar = document.querySelector("#loading-bar");
+      var loadingFill = document.querySelector("#loading-bar-fill");
+      var messageBox = document.querySelector("#message");
+
+      var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+      // Pixel ratio cap: render at the screen's real density, but never above this.
+      // Desktop: up to 2 (sharp on Retina/4K laptops without going to 3x).
+      // Mobile: up to 1.5. Phones report 2.5-3.5, and fill rate grows with the square
+      // of the ratio, so 1.5 costs ~4x less GPU than 3 and still looks crisp for 2D art.
+      var MAX_PIXEL_RATIO = isMobile ? 1.5 : 2;
+
+      function getPixelRatio() {
+        return Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+      }
+
+      // Loader messages: errors stay on screen, warnings fade after a few seconds.
+      function showBanner(msg, type) {
+        messageBox.textContent = msg;
+        messageBox.style.background = type == "error" ? "#b00020" : "#8a6d00";
+        messageBox.style.display = "block";
+        if (type != "error") {
+          setTimeout(function () { messageBox.style.display = "none"; }, 5000);
+        }
+      }
+
+      // iOS Safari ignores user-scalable=no for pinch; block its gesture events directly.
+      document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+      // No context menu on right-click / long-press over the game.
+      canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+      // Keyboard input only reaches the game while the canvas has focus (tabindex="-1" lets script
+      // focus it without adding it to the Tab order). Focus it on every click/tap, and try again when
+      // fullscreen changes. When itch.io fullscreens the iframe from its own page, browsers usually
+      // refuse that focus until a click inside the game: the in-game "click to play" overlay covers it.
+      function focusCanvas() { canvas.focus(); }
+      canvas.addEventListener("pointerdown", focusCanvas);
+      canvas.addEventListener("touchstart", focusCanvas, { passive: true });
+      document.addEventListener("fullscreenchange", focusCanvas);
+      document.addEventListener("webkitfullscreenchange", focusCanvas);
+
+      createUnityInstance(canvas, {
+        arguments: [],
+        dataUrl: "Build/{{{ DATA_FILENAME }}}",
+        frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+        workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+        codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: showBanner,
+        devicePixelRatio: getPixelRatio(),
+      }, function (progress) {
+        loadingFill.style.width = (100 * progress) + "%";
+      }).then(function (unityInstance) {
+        loadingBar.remove();
+
+        // devicePixelRatio changes when the window moves to another monitor or the
+        // browser zoom changes; both fire "resize". Keep the cap applied.
+        window.addEventListener("resize", function () {
+          if (unityInstance.Module) {
+            unityInstance.Module.devicePixelRatio = getPixelRatio();
+          }
+        });
+#if SHOW_DIAGNOSTICS
+        document.getElementById("diagnostics-icon").onclick = function () {
+          unityDiagnostics.openDiagnosticsDiv(unityInstance.GetMetricsInfo);
+        };
+#endif
+      }).catch(function (message) {
+        loadingBar.remove();
+        showBanner(message, "error");
+      });
+    </script>
+  </body>
+</html>
