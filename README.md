@@ -1,5 +1,7 @@
 # Voltwreck
 
+[![Play on itch.io](https://img.shields.io/badge/Play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itch.io&logoColor=white)](https://yelapps.itch.io/voltwreck)
+
 Voltwreck is a 2D top-down arena shooter I'm developing with Unity. You control a robot, fight your way through waves of enemies and upgrade your build as you progress.
 
 My main goal with this project is to build a complete game from scratch while improving my skills in game programming, software architecture and performance optimization.
@@ -83,13 +85,13 @@ powershell -ExecutionPolicy Bypass -File ./tools/run-tests.ps1 editmode
 ./tools/run-tests.sh editmode
 ```
 
-## Target Platforms
+## Platforms
 
-- Android
-- iOS
-- WebGL
-
-Playable builds will be added here when available.
+| Platform | Status |
+|----------|--------|
+| WebGL | [Play on itch.io](https://yelapps.itch.io/voltwreck) |
+| Android | In development |
+| iOS | Planned |
 
 ## Development
 
