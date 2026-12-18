@@ -109,3 +109,4 @@ MonoBehaviour:
     m_Bits: 384
   _radius: 0.1
   _hitTriggers: 0
+  _hitChannel: {fileID: 11400000, guid: 3f295ae0e4ce7604eac2abbd8d2bd6a8, type: 2}
