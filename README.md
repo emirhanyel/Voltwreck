@@ -33,7 +33,4 @@ Tests: `powershell -ExecutionPolicy Bypass -File ./tools/run-tests.ps1 editmode`
 _To be measured._ Principles: no allocations in per-frame code, pooled projectiles/enemies/VFX
 (`UnityEngine.Pool.ObjectPool<T>`), cached stat values recalculated only on change.
 
-## How I built it with Claude Code
-_Work in progress._ Each task follows the same loop: a project `CLAUDE.md` with architecture rules,
-a plan reviewed before any code, EditMode tests run through the batchmode script, and a one-line
-entry per task in [`docs/ai-log.md`](docs/ai-log.md).
+
