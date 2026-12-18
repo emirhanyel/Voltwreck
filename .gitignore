@@ -139,6 +139,7 @@ crashlytics-build.properties
 
 .claude/settings.local.json
 *.keystore
+*.jks
 TestResults/
 Builds/
 

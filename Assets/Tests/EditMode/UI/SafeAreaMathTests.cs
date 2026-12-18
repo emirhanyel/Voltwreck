@@ -32,6 +32,16 @@ namespace Game.Tests.EditMode.UI
         }
 
         [Test]
+        public void LandscapeNotchOnRight_InsetsRightAnchor()
+        {
+            // The same phone flipped: the notch moves to the other side.
+            SafeAreaMath.ToAnchors(new Rect(0, 60, 2280, 1020), new Vector2(2400, 1080), out Vector2 min, out Vector2 max);
+
+            AssertVector(new Vector2(0f, 60f / 1080f), min);
+            AssertVector(new Vector2(0.95f, 1f), max);
+        }
+
+        [Test]
         public void SafeAreaOutsideScreen_IsClamped()
         {
             SafeAreaMath.ToAnchors(new Rect(-10, -10, 3000, 2000), new Vector2(2400, 1080), out Vector2 min, out Vector2 max);

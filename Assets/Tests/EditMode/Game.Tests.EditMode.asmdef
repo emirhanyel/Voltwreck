@@ -6,7 +6,8 @@
         "UnityEditor.TestRunner",
         "Game.Core",
         "Game.Gameplay",
-        "Game.UI"
+        "Game.UI",
+        "Game.Services"
     ],
     "includePlatforms": [
         "Editor"

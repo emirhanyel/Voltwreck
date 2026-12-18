@@ -11,5 +11,8 @@ namespace Game.Core.Events
 
         /// <summary>The app lost focus or went to the background.</summary>
         FocusLost = 2,
+
+        /// <summary>The player asked for it, e.g. with the Android back button.</summary>
+        UserRequested = 3,
     }
 }

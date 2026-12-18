@@ -9,7 +9,7 @@ namespace Game.Gameplay.Flow
     /// <summary>
     /// Scene object that owns the run: builds the <see cref="ScoreModel"/> and <see cref="GameFlow"/>,
     /// ticks the flow, and connects it to the event channels (player died, all waves cleared, restart,
-    /// score/kills, run ended, focus lost / resume, pause changed).
+    /// score/kills, run ended, focus lost / pause requested / resume, pause changed).
     /// A thin adapter: the rules live in <see cref="GameFlow"/>.
     /// </summary>
     /// <remarks>
@@ -30,6 +30,8 @@ namespace Game.Gameplay.Flow
         [SerializeField] private VoidEventChannelSO _allWavesCleared;
         [Tooltip("Raised by the ApplicationFocusRelay when the app loses focus or is backgrounded.")]
         [SerializeField] private VoidEventChannelSO _focusLost;
+        [Tooltip("Raised by the BackButtonRelay on Android back. Optional: without it back does nothing.")]
+        [SerializeField] private VoidEventChannelSO _pauseRequested;
         [Tooltip("Raised by the pause overlay when the player clicks or taps it.")]
         [SerializeField] private VoidEventChannelSO _resumeRequested;
 
@@ -71,6 +73,11 @@ namespace Game.Gameplay.Flow
                 Debug.LogWarning($"{nameof(GameManager)} on '{name}' has no All Waves Cleared channel: runs cannot be won.", this);
             }
 
+            if (_pauseRequested == null)
+            {
+                Debug.LogWarning($"{nameof(GameManager)} on '{name}' has no Pause Requested channel: Android back does nothing.", this);
+            }
+
             _score = new ScoreModel(_enemyKilled);
             _flow = new GameFlow(_score, new UnityTimeScale());
         }
@@ -94,6 +101,11 @@ namespace Game.Gameplay.Flow
             {
                 _allWavesCleared.OnEventRaised += OnAllWavesCleared;
             }
+
+            if (_pauseRequested != null)
+            {
+                _pauseRequested.OnEventRaised += OnPauseRequested;
+            }
         }
 
         private void OnDisable()
@@ -114,6 +126,11 @@ namespace Game.Gameplay.Flow
             if (_allWavesCleared != null)
             {
                 _allWavesCleared.OnEventRaised -= OnAllWavesCleared;
+            }
+
+            if (_pauseRequested != null)
+            {
+                _pauseRequested.OnEventRaised -= OnPauseRequested;
             }
         }
 
@@ -172,6 +189,11 @@ namespace Game.Gameplay.Flow
         private void OnFocusLost()
         {
             _flow.Pause(PauseReason.FocusLost);
+        }
+
+        private void OnPauseRequested()
+        {
+            _flow.Pause(PauseReason.UserRequested);
         }
 
         private void OnResumeRequested()

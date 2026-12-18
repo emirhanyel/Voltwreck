@@ -326,6 +326,52 @@ namespace Game.Tests.EditMode.Gameplay
             Assert.IsEmpty(changes);
         }
 
+        // ---- Player request (Android back) ----
+
+        [Test]
+        public void UserRequestedPause_WhilePlaying_Pauses_AndCanResume()
+        {
+            _flow.StartRun();
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.UserRequested);
+            Assert.IsTrue(_flow.IsPaused);
+            Assert.AreEqual(0f, _time.Value);
+
+            _flow.Resume();
+            Assert.IsTrue(_flow.IsPlaying);
+            CollectionAssert.AreEqual(new[] { PauseReason.UserRequested, PauseReason.None }, changes);
+        }
+
+        [TestCase(true, PauseReason.FirstStart)]
+        [TestCase(false, PauseReason.FocusLost)]
+        public void UserRequestedPause_WhilePaused_KeepsFirstReason(bool startPaused, PauseReason expected)
+        {
+            _flow.StartRun(startPaused);
+            _flow.Pause(PauseReason.FocusLost);
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.UserRequested);
+
+            Assert.IsTrue(_flow.IsPaused);
+            Assert.AreEqual(expected, _flow.PauseReason);
+            Assert.IsEmpty(changes);
+        }
+
+        [Test]
+        public void UserRequestedPause_InGameOver_IsIgnored()
+        {
+            _flow.StartRun();
+            _flow.HandlePlayerDied();
+            List<PauseReason> changes = RecordPauseChanges();
+
+            _flow.Pause(PauseReason.UserRequested);
+
+            Assert.IsTrue(_flow.IsGameOver);
+            Assert.AreEqual(0f, _time.Value);
+            Assert.IsEmpty(changes);
+        }
+
         [Test]
         public void Pause_WithReasonNone_IsIgnored()
         {

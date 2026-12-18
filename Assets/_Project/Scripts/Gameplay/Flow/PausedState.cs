@@ -3,7 +3,7 @@ using Game.Core.States;
 namespace Game.Gameplay.Flow
 {
     /// <summary>
-    /// The run is on hold (first start or focus lost): the game is frozen (time scale 0) but the run
+    /// The run is on hold (first start, focus lost or player request): the game is frozen (time scale 0) but the run
     /// is kept, so resuming continues where it stopped. Leaving this state always restores normal time.
     /// </summary>
     public sealed class PausedState : IState
