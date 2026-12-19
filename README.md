@@ -102,7 +102,7 @@ powershell -ExecutionPolicy Bypass -File ./tools/run-tests.ps1 editmode
 
 This is a personal project I'm developing in my spare time.
 
-I build it with Claude Code as an AI pair programmer, and much of the C# is written with it under my direction. I set the architecture and project rules, review every plan before code is written, make the design decisions, and do all Unity Editor work, integration, builds and playtesting myself. Each task is logged in [`docs/ai-log.md`](docs/ai-log.md).
+I occasionally use Claude Code to explore different implementation approaches, review code and help troubleshoot issues during development.
 
 ## Author
 
