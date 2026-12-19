@@ -683,6 +683,7 @@ GameObject:
   - component: {fileID: 131439522}
   - component: {fileID: 131439521}
   - component: {fileID: 131439523}
+  - component: {fileID: 131439524}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -707,6 +708,7 @@ MonoBehaviour:
   _restartRequested: {fileID: 11400000, guid: 174704284953c304b98d3e02f9502d25, type: 2}
   _allWavesCleared: {fileID: 11400000, guid: e89a2aed646a8f04eabf09e258888c17, type: 2}
   _focusLost: {fileID: 11400000, guid: be74a40c7b5166f4583992618494a874, type: 2}
+  _pauseRequested: {fileID: 11400000, guid: 48aa6e1660459d943b5acc7233929729, type: 2}
   _resumeRequested: {fileID: 11400000, guid: 9e6ce2544ac0bc445ab9906a28ec57d3, type: 2}
   _scoreChanged: {fileID: 11400000, guid: e9411ffe15a505c488cde845db53ce99, type: 2}
   _killsChanged: {fileID: 11400000, guid: 07f0f2893ad02954388ffff2ec964df6, type: 2}
@@ -742,6 +744,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Flow.ApplicationFocusRelay
   _focusLost: {fileID: 11400000, guid: be74a40c7b5166f4583992618494a874, type: 2}
+--- !u!114 &131439524
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131439520}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 462f347deffab4646a7e4eb446d97725, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Flow.BackButtonRelay
+  _pauseRequested: {fileID: 11400000, guid: 48aa6e1660459d943b5acc7233929729, type: 2}
 --- !u!1 &259404578
 GameObject:
   m_ObjectHideFlags: 0
@@ -3196,6 +3211,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1090304259}
+  - component: {fileID: 1090304260}
   m_Layer: 5
   m_Name: TouchControls
   m_TagString: Untagged
@@ -3224,6 +3240,18 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1090304260
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1090304258}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29f484cbcc489124db0a52622e1f8b70, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.UI::Game.UI.Layout.SafeAreaFitter
 --- !u!1 &1234399339
 GameObject:
   m_ObjectHideFlags: 0
