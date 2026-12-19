@@ -1,3 +1,5 @@
+using Game.Core.Events;
+using Game.Gameplay.Cameras;
 using UnityEngine;
 
 namespace Game.Gameplay.Player
@@ -6,7 +8,7 @@ namespace Game.Gameplay.Player
     [DisallowMultipleComponent]
     public sealed class PlayerAim : MonoBehaviour
     {
-        [Tooltip("Camera used to turn the mouse position into a world position.")]
+        [Tooltip("Camera used to turn the mouse or finger position into a world position.")]
         [SerializeField] private Camera _camera;
 
         [Tooltip("Child transform that rotates to face the aim. Its +X axis is 'forward'.")]
@@ -19,7 +21,7 @@ namespace Game.Gameplay.Player
         /// <summary>Current normalized aim direction.</summary>
         public Vector2 Direction => _direction;
 
-        /// <summary>True when the aim stick is pushed past the auto-fire threshold.</summary>
+        /// <summary>True when the aim stick is pushed past the auto-fire threshold or a finger aims.</summary>
         public bool AutoFire { get; private set; }
 
         public void Initialize(float aimDeadzone, float autoFireThreshold)
@@ -28,7 +30,8 @@ namespace Game.Gameplay.Player
         }
 
         /// <summary>Updates the aim for this frame and rotates the pivot.</summary>
-        public void Tick(Vector2 aimStick, bool lastAimInputWasPointer, Vector2 pointerScreenPosition, Vector2 moveInput)
+        public void Tick(Vector2 aimStick, bool lastAimInputWasPointer, Vector2 pointerScreenPosition,
+            AimTouchInfo touch, Vector2 moveInput)
         {
             if (_resolver == null)
             {
@@ -38,9 +41,21 @@ namespace Game.Gameplay.Player
             _source = _resolver.SelectSource(_source, lastAimInputWasPointer, aimStick);
 
             Vector2 origin = _weaponPivot.position;
-            Vector2 pointerWorld = _source == AimSource.Pointer ? ScreenToWorld(pointerScreenPosition) : origin;
+            Vector2 pointerWorld = origin;
 
-            AimResult result = _resolver.Resolve(_source, aimStick, pointerWorld, origin, moveInput, _direction);
+            // A held finger wins for as long as it is down; _source keeps what to go back to.
+            AimSource source = touch.IsHeld ? AimSource.Touch : _source;
+            if (source == AimSource.Touch)
+            {
+                pointerWorld = OrthographicView.ScreenToWorld(touch.ScreenPosition, _camera.pixelRect,
+                    _camera.transform.position, _camera.orthographicSize);
+            }
+            else if (source == AimSource.Pointer)
+            {
+                pointerWorld = ScreenToWorld(pointerScreenPosition);
+            }
+
+            AimResult result = _resolver.Resolve(source, aimStick, pointerWorld, origin, moveInput, _direction);
             _direction = result.Direction;
             AutoFire = result.AutoFire;
 

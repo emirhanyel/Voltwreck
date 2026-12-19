@@ -13,7 +13,7 @@ namespace Game.UI.Pause
     /// </summary>
     /// <remarks>
     /// Hidden with a CanvasGroup instead of SetActive, so this component stays enabled and subscribed.
-    /// While visible it blocks raycasts, so the HUD and on-screen sticks under it get no input.
+    /// While visible it blocks raycasts, so touches on it never move the player or fire.
     /// uGUI buttons keep working at time scale 0 because UI uses unscaled time. On WebGL, the click on
     /// the overlay is also what gives the canvas keyboard focus.
     /// </remarks>

@@ -14,7 +14,7 @@ namespace Game.Gameplay.Player
         /// <summary>Normalized aim direction.</summary>
         public Vector2 Direction { get; }
 
-        /// <summary>True when the aim stick is pushed far enough to fire on its own.</summary>
+        /// <summary>True when the aim input itself fires: a stick pushed far enough, or an aiming finger.</summary>
         public bool AutoFire { get; }
     }
 }

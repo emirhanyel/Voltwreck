@@ -76,7 +76,8 @@ namespace Game.Gameplay.Player
 
             Vector2 move = _input.Move;
             _motor.SetMoveInput(move);
-            _aim.Tick(_input.AimStick, _input.LastAimInputWasPointer, _input.PointerScreenPosition, move);
+            _aim.Tick(_input.AimStick, _input.LastAimInputWasPointer, _input.PointerScreenPosition,
+                _input.AimTouch, move);
             _weapon.Tick(Time.deltaTime, _input.FireHeld || _aim.AutoFire);
         }
 

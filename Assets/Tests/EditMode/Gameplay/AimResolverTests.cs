@@ -148,6 +148,28 @@ namespace Game.Tests.EditMode.Gameplay
             AssertDirection(Vector2.left, result.Direction);
         }
 
+        // --- Touch ---
+
+        [Test]
+        public void Resolve_Touch_PointsAtFingerAndFires()
+        {
+            AimResult result = _resolver.Resolve(AimSource.Touch, Vector2.zero, new Vector2(3f, -2f),
+                new Vector2(3f, 1f), Vector2.right, Vector2.right);
+
+            AssertDirection(Vector2.down, result.Direction);
+            Assert.IsTrue(result.AutoFire);
+        }
+
+        [Test]
+        public void Resolve_TouchOnThePlayer_KeepsDirectionAndFires()
+        {
+            AimResult result = _resolver.Resolve(AimSource.Touch, Vector2.zero, Vector2.one,
+                Vector2.one, Vector2.zero, Vector2.up);
+
+            AssertDirection(Vector2.up, result.Direction);
+            Assert.IsTrue(result.AutoFire);
+        }
+
         // --- Angle ---
 
         [TestCase(1f, 0f, 0f)]

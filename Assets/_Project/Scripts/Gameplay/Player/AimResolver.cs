@@ -43,7 +43,8 @@ namespace Game.Gameplay.Player
         /// <summary>Resolves the aim direction for this frame.</summary>
         /// <param name="source">The active aim source.</param>
         /// <param name="stick">Aim stick value (used when the source is <see cref="AimSource.Stick"/>).</param>
-        /// <param name="pointerWorld">Pointer position in world space (used when the source is <see cref="AimSource.Pointer"/>).</param>
+        /// <param name="pointerWorld">Mouse or finger position in world space (used when the source is
+        /// <see cref="AimSource.Pointer"/> or <see cref="AimSource.Touch"/>).</param>
         /// <param name="origin">World position the aim starts from (the weapon pivot).</param>
         /// <param name="moveInput">Move input; with an idle aim stick the player faces where it moves.</param>
         /// <param name="previousDirection">Last frame's direction, kept when nothing gives a new one.</param>
@@ -52,11 +53,11 @@ namespace Game.Gameplay.Player
         {
             Vector2 fallback = previousDirection.sqrMagnitude > 0f ? previousDirection.normalized : Vector2.right;
 
-            if (source == AimSource.Pointer)
+            if (source == AimSource.Pointer || source == AimSource.Touch)
             {
                 Vector2 toPointer = pointerWorld - origin;
                 Vector2 direction = toPointer.sqrMagnitude > MinPointerDistanceSqr ? toPointer.normalized : fallback;
-                return new AimResult(direction, false);
+                return new AimResult(direction, source == AimSource.Touch);
             }
 
             float stickSqr = stick.sqrMagnitude;

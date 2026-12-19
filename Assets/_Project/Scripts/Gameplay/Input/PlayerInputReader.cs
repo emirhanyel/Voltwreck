@@ -1,3 +1,4 @@
+using Game.Core.Events;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,11 +7,15 @@ namespace Game.Gameplay.Input
     /// <summary>
     /// The only gameplay class that knows about the Input System. Owns the generated
     /// <see cref="Controls"/> wrapper and exposes plain values for the rest of the player to poll.
-    /// Touch needs nothing here: OnScreenStick feeds the same gamepad bindings.
+    /// The on-screen move stick needs nothing here: it feeds the same gamepad bindings. The aiming finger
+    /// arrives through a channel, because the UI decides which finger aims.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PlayerInputReader : MonoBehaviour
     {
+        [Tooltip("Raised by the touch controls. Optional: without it touch aiming does nothing.")]
+        [SerializeField] private AimTouchEventChannelSO _aimTouchChanged;
+
         private Controls _controls;
 
         /// <summary>Move input, each axis in -1..1 (keyboard diagonals can reach length ~1.41).</summary>
@@ -22,7 +27,7 @@ namespace Game.Gameplay.Input
         /// <summary>True on the frame the dash button went down. No dash behaviour uses it yet.</summary>
         public bool DashPressedThisFrame => _controls.Player.Dash.WasPressedThisFrame();
 
-        /// <summary>Latest aim stick value (gamepad or on-screen right stick).</summary>
+        /// <summary>Latest aim stick value (gamepad right stick).</summary>
         public Vector2 AimStick { get; private set; }
 
         /// <summary>Latest mouse position, in screen pixels.</summary>
@@ -30,6 +35,9 @@ namespace Game.Gameplay.Input
 
         /// <summary>Whether the most recent aim input came from the mouse rather than a stick.</summary>
         public bool LastAimInputWasPointer { get; private set; }
+
+        /// <summary>The finger that aims and fires, if any.</summary>
+        public AimTouchInfo AimTouch { get; private set; }
 
         private void Awake()
         {
@@ -44,11 +52,21 @@ namespace Game.Gameplay.Input
         private void OnEnable()
         {
             _controls.Player.Enable();
+            if (_aimTouchChanged != null)
+            {
+                _aimTouchChanged.OnEventRaised += OnAimTouchChanged;
+            }
         }
 
         private void OnDisable()
         {
             _controls.Player.Disable();
+            if (_aimTouchChanged != null)
+            {
+                _aimTouchChanged.OnEventRaised -= OnAimTouchChanged;
+            }
+
+            AimTouch = default;
         }
 
         private void OnDestroy()
@@ -56,6 +74,11 @@ namespace Game.Gameplay.Input
             _controls.Player.Aim.performed -= OnAim;
             _controls.Player.Aim.canceled -= OnAimCanceled;
             _controls.Dispose();
+        }
+
+        private void OnAimTouchChanged(AimTouchInfo touch)
+        {
+            AimTouch = touch;
         }
 
         private void OnAim(InputAction.CallbackContext context)
