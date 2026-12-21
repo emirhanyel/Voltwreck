@@ -109,6 +109,7 @@ GameObject:
   - component: {fileID: 5120901089230021677}
   - component: {fileID: 2455019515637202811}
   - component: {fileID: 2570485942745136338}
+  - component: {fileID: 3967019272743564223}
   m_Layer: 8
   m_Name: Charger
   m_TagString: Untagged
@@ -302,3 +303,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Enemies.EnemyFacing
   _visual: {fileID: 2652530682497978289}
   _turnSpeed: 540
+--- !u!114 &3967019272743564223
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8489782704425837200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c50db04868cc9d40a1d97282c06cf56, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Enemies.Navigation.EnemyNavigator
+  _config: {fileID: 11400000, guid: 9ce19023268036a4683abd49e0b4b0f9, type: 2}
+  _wallMask:
+    serializedVersion: 2
+    m_Bits: 128
+  _enemyMask:
+    serializedVersion: 2
+    m_Bits: 256

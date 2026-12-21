@@ -1,4 +1,5 @@
 using Game.Core.Stats;
+using Game.Gameplay.Enemies.Navigation;
 using UnityEngine;
 
 namespace Game.Gameplay.Enemies
@@ -6,15 +7,17 @@ namespace Game.Gameplay.Enemies
     /// <summary>
     /// Keeps a Dynamic Rigidbody2D inside a distance band around the target and strafes sideways
     /// there, using <see cref="GunnerSteering"/>, <see cref="GunnerStrafe"/> and
-    /// <see cref="ChaserSteering.Steer"/> for inertia.
+    /// <see cref="ChaserSteering.Steer"/> for inertia. Without a line of fire it walks around the wall in
+    /// the way, and it slides along walls it backs into, through the <see cref="EnemyNavigator"/>.
     /// </summary>
-    [RequireComponent(typeof(Rigidbody2D))]
+    [RequireComponent(typeof(Rigidbody2D), typeof(EnemyNavigator))]
     [DisallowMultipleComponent]
     public sealed class GunnerMotor : MonoBehaviour, IEnemyBehaviour, IFacingSource
     {
         [SerializeField] private GunnerConfigSO _config;
 
         private Rigidbody2D _body;
+        private EnemyNavigator _navigator;
         private GunnerStrafe _strafe;
         private Stat _moveSpeed;
         private Stat _acceleration;
@@ -62,6 +65,7 @@ namespace Game.Gameplay.Enemies
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
+            _navigator = GetComponent<EnemyNavigator>();
         }
 
         private void FixedUpdate()
@@ -75,9 +79,21 @@ namespace Game.Gameplay.Enemies
             _strafe.Tick(deltaTime);
 
             float speed = _moveSpeed.Value;
+            float strafeSpeed = speed * _config.StrafeSpeedFactor;
+            Vector2 position = _body.position;
+            Vector2 target = _target.position;
+            _navigator.UpdateNavigation(target, deltaTime);
+
             Vector2 desired = GunnerSteering.DesiredVelocity(
-                _body.position, _target.position, _config.MinDistance, _config.MaxDistance,
-                speed, speed * _config.StrafeSpeedFactor, _strafe.Sign);
+                position, target, _navigator.Waypoint, _navigator.HasLineOfFire,
+                _config.MinDistance, _config.MaxDistance, speed, strafeSpeed, _strafe.Sign);
+            desired = _navigator.Refine(desired, speed, out bool blocked);
+            if (blocked)
+            {
+                // Backed into a dead end: circle the player instead of pushing into the walls.
+                desired = GunnerSteering.StrafeVelocity(position, target, strafeSpeed, _strafe.Sign);
+            }
+
             _body.linearVelocity = ChaserSteering.Steer(_body.linearVelocity, desired, _acceleration.Value, deltaTime);
         }
 

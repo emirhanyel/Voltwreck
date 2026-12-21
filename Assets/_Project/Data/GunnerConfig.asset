@@ -21,6 +21,7 @@ MonoBehaviour:
   _fireCooldown: 1.8
   _windUpSeconds: 0.4
   _spawnGraceSeconds: 1
+  _lineOfFireRadius: 0.15
   _projectileSpeed: 8
   _projectileDamage: 10
   _projectileLifetime: 2.5

@@ -58,10 +58,45 @@ namespace Game.Gameplay.Enemies
                 case RangeBand.TooFar:
                     return direction * speed;
                 default:
-                    // The target direction rotated +90° (to the enemy's left) circles the target clockwise.
-                    var perpendicular = new Vector2(-direction.y, direction.x);
-                    return (strafeSign >= 0 ? perpendicular : -perpendicular) * strafeSpeed;
+                    return Strafe(direction, strafeSpeed, strafeSign);
             }
+        }
+
+        /// <summary>
+        /// Like <see cref="DesiredVelocity(Vector2, Vector2, float, float, float, float, int)"/>, but without a
+        /// line of fire it first walks to <paramref name="waypoint"/> (a corner around the wall in the way) at
+        /// full <paramref name="speed"/>, ignoring the band, to get a clear shot.
+        /// </summary>
+        public static Vector2 DesiredVelocity(
+            Vector2 position, Vector2 target, Vector2 waypoint, bool hasLineOfFire,
+            float minDistance, float maxDistance, float speed, float strafeSpeed, int strafeSign)
+        {
+            return hasLineOfFire
+                ? DesiredVelocity(position, target, minDistance, maxDistance, speed, strafeSpeed, strafeSign)
+                : ChaserSteering.DesiredVelocity(position, waypoint, speed);
+        }
+
+        /// <summary>
+        /// Sideways velocity around <paramref name="target"/> at <paramref name="strafeSpeed"/>, whatever the
+        /// distance (the fallback when backing away is blocked by walls). Zero when on top of the target.
+        /// </summary>
+        public static Vector2 StrafeVelocity(Vector2 position, Vector2 target, float strafeSpeed, int strafeSign)
+        {
+            Vector2 toTarget = target - position;
+            float sqrDistance = toTarget.sqrMagnitude;
+            if (sqrDistance <= MinDistanceSqr)
+            {
+                return Vector2.zero;
+            }
+
+            return Strafe(toTarget / Mathf.Sqrt(sqrDistance), strafeSpeed, strafeSign);
+        }
+
+        private static Vector2 Strafe(Vector2 direction, float strafeSpeed, int strafeSign)
+        {
+            // The target direction rotated +90° (to the enemy's left) circles the target clockwise.
+            var perpendicular = new Vector2(-direction.y, direction.x);
+            return (strafeSign >= 0 ? perpendicular : -perpendicular) * strafeSpeed;
         }
     }
 }

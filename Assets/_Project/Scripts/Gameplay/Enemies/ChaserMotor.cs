@@ -1,10 +1,14 @@
 using Game.Core.Stats;
+using Game.Gameplay.Enemies.Navigation;
 using UnityEngine;
 
 namespace Game.Gameplay.Enemies
 {
-    /// <summary>Steers a Dynamic Rigidbody2D toward a target using <see cref="ChaserSteering"/>.</summary>
-    [RequireComponent(typeof(Rigidbody2D))]
+    /// <summary>
+    /// Steers a Dynamic Rigidbody2D toward a target using <see cref="ChaserSteering"/>, around walls and
+    /// apart from other enemies through the <see cref="EnemyNavigator"/>.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody2D), typeof(EnemyNavigator))]
     [DisallowMultipleComponent]
     public sealed class ChaserMotor : MonoBehaviour, IEnemyBehaviour, IFacingSource
     {
@@ -12,6 +16,7 @@ namespace Game.Gameplay.Enemies
         [SerializeField, Min(0f)] private float _minFacingSpeed = 0.3f;
 
         private Rigidbody2D _body;
+        private EnemyNavigator _navigator;
         private Stat _moveSpeed;
         private Stat _acceleration;
         private Transform _target;
@@ -49,6 +54,7 @@ namespace Game.Gameplay.Enemies
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
+            _navigator = GetComponent<EnemyNavigator>();
         }
 
         private void FixedUpdate()
@@ -58,8 +64,13 @@ namespace Game.Gameplay.Enemies
                 return;
             }
 
-            Vector2 desired = ChaserSteering.DesiredVelocity(_body.position, _target.position, _moveSpeed.Value);
-            _body.linearVelocity = ChaserSteering.Steer(_body.linearVelocity, desired, _acceleration.Value, Time.fixedDeltaTime);
+            float deltaTime = Time.fixedDeltaTime;
+            float speed = _moveSpeed.Value;
+            _navigator.UpdateNavigation(_target.position, deltaTime);
+
+            Vector2 desired = ChaserSteering.DesiredVelocity(_body.position, _navigator.Waypoint, speed);
+            desired = _navigator.Refine(desired, speed, out _);
+            _body.linearVelocity = ChaserSteering.Steer(_body.linearVelocity, desired, _acceleration.Value, deltaTime);
         }
 
         // Editor-only: called when the component is added or "Reset" is clicked.

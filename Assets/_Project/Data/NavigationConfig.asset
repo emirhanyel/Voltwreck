@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0ddb158bf5ed95418737aa116c2f98f, type: 3}
+  m_Name: NavigationConfig
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Enemies.Navigation.NavigationConfigSO
+  _checkInterval: 0.1
+  _cornerMargin: 0.25
+  _commitSeconds: 0.8
+  _switchCostRatio: 0.75
+  _cornerArriveDistance: 0.3
+  _lookAhead: 0.8
+  _castSkin: 0.05
+  _grazeTolerance: 0.3
+  _separationRange: 0.6
+  _separationWeight: 0.35
+  _defaultTargetRadius: 0.5

@@ -10,6 +10,7 @@ My main goal with this project is to build a complete game from scratch while im
 
 - Survive five waves of increasingly difficult enemy robots.
 - Three enemy types: **Chaser** rushes at you, **Gunner** keeps its distance and fires telegraphed shots, **Charger** winds up and dashes.
+- Enemies walk around walls, spread out, and only attack with a clear line.
 - Pick 1 of 3 random upgrades after waves 1-4. There are 8 stackable upgrades: fire rate, damage, max HP, speed, multishot, piercing, healing and HP per kill.
 - Game feel: hit-stop, screen shake, hit sparks, explosions, scorch marks and muzzle flash.
 
@@ -57,6 +58,8 @@ Player, enemy, wave and game-feel settings are defined using ScriptableObjects, 
 
 Since I'm targeting mobile devices, I'm focusing on keeping memory allocations low and reusing frequently spawned objects such as projectiles, enemies and visual effects through object pooling.
 
+Enemy wall checks run about 10 times per second per enemy, spread over frames, using non-allocating Physics2D queries.
+
 Performance benchmarks will be added as development progresses.
 
 ## Running the Project
@@ -75,7 +78,7 @@ For Android, switch platform to Android and run **Voltwreck > Apply Android Sett
 
 ## Testing
 
-I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (550+ tests).
+I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (600+ tests).
 
 To run the tests, set the `UNITY_PATH` environment variable and execute the appropriate command.
 

@@ -88,5 +88,44 @@ namespace Game.Tests.EditMode.Gameplay
             Assert.That(v.magnitude, Is.EqualTo(StrafeSpeed).Within(Tolerance));
             Assert.That(v.x, Is.EqualTo(0f).Within(Tolerance));
         }
+
+        [Test]
+        public void DesiredVelocity_NoLineOfFire_WalksToWaypointAtFullSpeed()
+        {
+            // In the band (distance 5), but behind a wall: go to the corner instead of strafing.
+            var waypoint = new Vector2(0f, 3f);
+            Vector2 v = GunnerSteering.DesiredVelocity(
+                Vector2.zero, new Vector2(5f, 0f), waypoint, false, Min, Max, Speed, StrafeSpeed, 1);
+
+            Assert.That(v.x, Is.EqualTo(0f).Within(Tolerance));
+            Assert.That(v.y, Is.EqualTo(Speed).Within(Tolerance));
+        }
+
+        [Test]
+        public void DesiredVelocity_WithLineOfFire_UsesTheBand()
+        {
+            var target = new Vector2(2f, 0f);
+            Vector2 withWaypoint = GunnerSteering.DesiredVelocity(
+                Vector2.zero, target, new Vector2(0f, 3f), true, Min, Max, Speed, StrafeSpeed, 1);
+            Vector2 band = GunnerSteering.DesiredVelocity(Vector2.zero, target, Min, Max, Speed, StrafeSpeed, 1);
+
+            Assert.That(withWaypoint, Is.EqualTo(band));
+        }
+
+        [Test]
+        public void StrafeVelocity_TooClose_StillStrafesPerpendicular()
+        {
+            var target = new Vector2(1f, 0f); // well inside the min distance
+            Vector2 v = GunnerSteering.StrafeVelocity(Vector2.zero, target, StrafeSpeed, -1);
+
+            Assert.That(Vector2.Dot(v, target), Is.EqualTo(0f).Within(Tolerance));
+            Assert.That(v.magnitude, Is.EqualTo(StrafeSpeed).Within(Tolerance));
+        }
+
+        [Test]
+        public void StrafeVelocity_OnTarget_IsZero()
+        {
+            Assert.That(GunnerSteering.StrafeVelocity(Vector2.one, Vector2.one, StrafeSpeed, 1), Is.EqualTo(Vector2.zero));
+        }
     }
 }

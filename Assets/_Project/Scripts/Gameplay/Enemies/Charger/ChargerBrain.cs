@@ -70,14 +70,15 @@ namespace Game.Gameplay.Enemies
         /// <param name="deltaTime">Seconds elapsed.</param>
         /// <param name="toTarget">Vector from the Charger to its target.</param>
         /// <param name="dashInterrupted">The dash hit a wall or the target. Ignored outside <see cref="ChargerPhase.Dash"/>.</param>
+        /// <param name="dashPathClear">No wall between the Charger and the target: a wind-up starts only then.</param>
         /// <returns>The phase after this tick.</returns>
-        public ChargerPhase Tick(float deltaTime, Vector2 toTarget, bool dashInterrupted)
+        public ChargerPhase Tick(float deltaTime, Vector2 toTarget, bool dashInterrupted, bool dashPathClear = true)
         {
             switch (Phase)
             {
                 case ChargerPhase.Approach:
                     bool graceDone = _grace.Tick(deltaTime);
-                    if (graceDone && toTarget.sqrMagnitude <= _triggerRange * _triggerRange)
+                    if (graceDone && dashPathClear && toTarget.sqrMagnitude <= _triggerRange * _triggerRange)
                     {
                         LockDirection(toTarget);
                         Enter(ChargerPhase.WindUp, _windUpSeconds);

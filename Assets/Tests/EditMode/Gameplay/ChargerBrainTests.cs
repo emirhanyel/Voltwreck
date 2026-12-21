@@ -324,5 +324,37 @@ namespace Game.Tests.EditMode.Gameplay
 
             Assert.That(brain.Phase, Is.EqualTo(ChargerPhase.Dash));
         }
+
+        [Test]
+        public void DashPathBlocked_InRange_DoesNotWindUp()
+        {
+            var brain = Create();
+
+            brain.Tick(Grace, InRange, false, dashPathClear: false);
+
+            Assert.That(brain.Phase, Is.EqualTo(ChargerPhase.Approach));
+            Assert.That(brain.TelegraphProgress, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void DashPathClearsAgain_WindsUpRightAway()
+        {
+            var brain = Create();
+            brain.Tick(Grace, InRange, false, dashPathClear: false);
+
+            brain.Tick(0.01f, InRange, false, dashPathClear: true);
+
+            Assert.That(brain.Phase, Is.EqualTo(ChargerPhase.WindUp));
+        }
+
+        [Test]
+        public void DashPathBlockedDuringWindUp_StillDashes()
+        {
+            var brain = InWindUp(InRange);
+
+            brain.Tick(WindUp, InRange, false, dashPathClear: false);
+
+            Assert.That(brain.Phase, Is.EqualTo(ChargerPhase.Dash), "a started wind-up is a promise");
+        }
     }
 }

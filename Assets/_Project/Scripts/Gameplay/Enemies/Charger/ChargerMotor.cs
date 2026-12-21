@@ -1,5 +1,6 @@
 using Game.Core.Stats;
 using Game.Gameplay.Combat;
+using Game.Gameplay.Enemies.Navigation;
 using UnityEngine;
 
 namespace Game.Gameplay.Enemies
@@ -7,7 +8,8 @@ namespace Game.Gameplay.Enemies
     /// <summary>
     /// Drives a Dynamic Rigidbody2D through the <see cref="ChargerBrain"/> cycle: chases slowly, stops and
     /// telegraphs, dashes in the locked direction, then recovers. Boosts <see cref="ContactDamage"/> only
-    /// while dashing.
+    /// while dashing. It approaches around walls, and only winds up when the <see cref="EnemyNavigator"/> sees
+    /// no wall between it and the player.
     /// </summary>
     /// <remarks>
     /// Walls are detected with <c>Rigidbody2D.Cast</c> ahead of the dash instead of OnCollisionEnter2D: the cast also sees a wall it already touches
@@ -16,7 +18,7 @@ namespace Game.Gameplay.Enemies
     /// radius is duplicated here. A hit on the player is reported by <see cref="ContactDamage.DamageDealt"/>
     /// and also ends the dash.
     /// </remarks>
-    [RequireComponent(typeof(Rigidbody2D))]
+    [RequireComponent(typeof(Rigidbody2D), typeof(EnemyNavigator))]
     [DisallowMultipleComponent]
     public sealed class ChargerMotor : MonoBehaviour, IEnemyBehaviour, IFacingSource
     {
@@ -37,6 +39,7 @@ namespace Game.Gameplay.Enemies
         private readonly RaycastHit2D[] _wallHits = new RaycastHit2D[MaxWallHits];
         private ContactFilter2D _wallFilter;
         private Rigidbody2D _body;
+        private EnemyNavigator _navigator;
         private ChargerBrain _brain;
         private Stat _moveSpeed;
         private Stat _acceleration;
@@ -131,6 +134,7 @@ namespace Game.Gameplay.Enemies
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
+            _navigator = GetComponent<EnemyNavigator>();
         }
 
         private void OnDestroy()
@@ -149,11 +153,13 @@ namespace Game.Gameplay.Enemies
             }
 
             float deltaTime = Time.fixedDeltaTime;
-            Vector2 toTarget = (Vector2)_target.position - _body.position;
+            Vector2 targetPosition = _target.position;
+            Vector2 toTarget = targetPosition - _body.position;
+            _navigator.UpdateNavigation(targetPosition, deltaTime);
 
             ChargerPhase previous = _brain.Phase;
             bool interrupted = previous == ChargerPhase.Dash && (_hitTargetThisDash || IsWallAhead(deltaTime));
-            ChargerPhase phase = _brain.Tick(deltaTime, toTarget, interrupted);
+            ChargerPhase phase = _brain.Tick(deltaTime, toTarget, interrupted, _navigator.HasClearPath);
 
             if (phase != previous)
             {
@@ -166,7 +172,7 @@ namespace Game.Gameplay.Enemies
             }
             else
             {
-                _body.linearVelocity = VelocityFor(phase, toTarget, deltaTime);
+                _body.linearVelocity = VelocityFor(phase, deltaTime);
             }
 
             if (_cue != null)
@@ -189,12 +195,14 @@ namespace Game.Gameplay.Enemies
             }
         }
 
-        private Vector2 VelocityFor(ChargerPhase phase, Vector2 toTarget, float deltaTime)
+        private Vector2 VelocityFor(ChargerPhase phase, float deltaTime)
         {
             switch (phase)
             {
                 case ChargerPhase.Approach:
-                    Vector2 desired = ChaserSteering.DesiredVelocity(Vector2.zero, toTarget, _moveSpeed.Value);
+                    float speed = _moveSpeed.Value;
+                    Vector2 desired = ChaserSteering.DesiredVelocity(_body.position, _navigator.Waypoint, speed);
+                    desired = _navigator.Refine(desired, speed, out _);
                     return ChaserSteering.Steer(_body.linearVelocity, desired, _acceleration.Value, deltaTime);
 
                 case ChargerPhase.Dash:

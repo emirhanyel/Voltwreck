@@ -44,6 +44,9 @@ namespace Game.Gameplay.Enemies
         [Tooltip("Seconds after spawning before the first wind-up may start.")]
         [SerializeField, Min(0f)] private float _spawnGraceSeconds = 1f;
 
+        [Tooltip("Radius of the shot used to check the line of fire. Keep it equal to the EnemyBullet prefab's Projectile radius (Voltwreck > Enemies > Set Up Navigation copies it).")]
+        [SerializeField, Min(0.01f)] private float _lineOfFireRadius = 0.15f;
+
         [Header("Projectile")]
         [Tooltip("Enemy bullet speed in world units per second.")]
         [SerializeField, Min(0.1f)] private float _projectileSpeed = 8f;
@@ -63,6 +66,7 @@ namespace Game.Gameplay.Enemies
         public float FireCooldown => _fireCooldown;
         public float WindUpSeconds => _windUpSeconds;
         public float SpawnGraceSeconds => _spawnGraceSeconds;
+        public float LineOfFireRadius => _lineOfFireRadius;
         public float ProjectileSpeed => _projectileSpeed;
         public float ProjectileDamage => _projectileDamage;
         public float ProjectileLifetime => _projectileLifetime;

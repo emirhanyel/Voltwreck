@@ -1,10 +1,12 @@
+using Game.Gameplay.Enemies.Navigation;
 using Game.Gameplay.Weapons;
 using UnityEngine;
 
 namespace Game.Gameplay.Enemies
 {
     /// <summary>
-    /// Fires telegraphed single shots at the target while it is in range, timed by
+    /// Fires telegraphed single shots at the target while it is in range and the <see cref="EnemyNavigator"/>
+    /// sees a line of fire (no wind-up into a wall), timed by
     /// <see cref="GunnerFireController"/>. Bullets are requested on a channel, so the pooled prefab
     /// needs no reference to the scene's enemy bullet pool.
     /// </summary>
@@ -29,6 +31,7 @@ namespace Game.Gameplay.Enemies
         [SerializeField] private ProjectileLaunchEventChannelSO _launchChannel;
 
         private GunnerFireController _fire;
+        private EnemyNavigator _navigator;
         private Transform _target;
 
         public void Initialize(EnemyStats stats)
@@ -40,6 +43,13 @@ namespace Game.Gameplay.Enemies
             }
 
             _fire = _config.CreateFireController();
+
+            // Optional: without a navigator the Gunner shoots whenever the player is in range.
+            _navigator = GetComponent<EnemyNavigator>();
+            if (_navigator != null)
+            {
+                _navigator.SetLineOfFireRadius(_config.LineOfFireRadius);
+            }
         }
 
         public void OnSpawn(Transform target)
@@ -73,8 +83,9 @@ namespace Game.Gameplay.Enemies
             // Range is measured from the body: the muzzle moves as the sprite turns.
             Vector2 targetPosition = _target.position;
             bool inRange = GunnerFireController.IsInRange(transform.position, targetPosition, _config.FireRange);
+            bool canStart = inRange && (_navigator == null || _navigator.HasLineOfFire);
 
-            bool fire = _fire.Tick(Time.deltaTime, inRange);
+            bool fire = _fire.Tick(Time.deltaTime, canStart);
             if (_cue != null)
             {
                 _cue.SetProgress(_fire.WindUpProgress);
