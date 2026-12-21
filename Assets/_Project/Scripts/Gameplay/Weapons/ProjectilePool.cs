@@ -1,4 +1,4 @@
-using Game.Gameplay.Pooling;
+using Game.Core.Pooling;
 using UnityEngine;
 
 namespace Game.Gameplay.Weapons

@@ -24,10 +24,10 @@ namespace Game.Editor
         private const string AppCategory = "game";
 
         // The source of truth for the version: change it here, then run the menu again.
-        private const string Version = "0.1.0";
+        private const string Version = "0.1.1";
 
-        // Google Play rejects a version code it has already seen, so this is only a lower bound.
-        private const int FirstVersionCode = 1;
+        // Google Play rejects a version code it has already seen, so this is only a lower bound. 1 was used by 0.1.0.
+        private const int MinVersionCode = 2;
 
         // API 25 (Android 7.1) is the lowest level Unity 6.3 supports.
         private const AndroidSdkVersions MinSdk = AndroidSdkVersions.AndroidApiLevel25;
@@ -71,7 +71,7 @@ namespace Game.Editor
 
             // Never lowered: running this again after later uploads must not reset the code.
             PlayerSettings.Android.bundleVersionCode =
-                Mathf.Max(PlayerSettings.Android.bundleVersionCode, FirstVersionCode);
+                Mathf.Max(PlayerSettings.Android.bundleVersionCode, MinVersionCode);
 
             // Android 16 ignores orientation locks on large screens, except for apps marked as games.
             PlayerSettings.Android.appCategory = AppCategory;

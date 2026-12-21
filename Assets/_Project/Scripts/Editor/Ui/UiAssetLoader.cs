@@ -1,0 +1,125 @@
+using System.Collections.Generic;
+using Game.Core.Events;
+using Game.UI.Popups;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Editor.Ui
+{
+    /// <summary>
+    /// Loads the assets of the UI and creates the ones this tool owns: panel sprites, new channels and the
+    /// score popup prefab. Existing channels are never replaced, because other objects refer to them.
+    /// </summary>
+    internal static class UiAssetLoader
+    {
+        private const string FontFolder = "Assets/_Project/Art/Fonts/";
+        private const string CharacterFolder = "Assets/_Project/Art/VoltwreckArt/Characters/";
+        private const string DataFolder = "Assets/_Project/Data/";
+        private const string PopupPrefabPath = "Assets/_Project/Prefabs/ScorePopup.prefab";
+
+        private const string TitleFontName = "Orbitron-Black SDF";
+        private const string HeadingFontName = "Orbitron-Bold SDF";
+        private const string NumberFontName = "Rajdhani-Bold SDF";
+        private const string BodyFontName = "Rajdhani-SemiBold SDF";
+
+        /// <summary>Paths of the TextMeshPro font assets that don't exist yet. They are made by hand.</summary>
+        public static List<string> FindMissingFonts()
+        {
+            var missing = new List<string>();
+            foreach (string name in new[] { TitleFontName, HeadingFontName, NumberFontName, BodyFontName })
+            {
+                if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath(name)) == null)
+                {
+                    missing.Add(FontPath(name));
+                }
+            }
+
+            return missing;
+        }
+
+        /// <summary>Loads everything, creating what is missing. Throws if an asset it doesn't own is missing.</summary>
+        public static UiAssets Load()
+        {
+            var assets = new UiAssets
+            {
+                TitleFont = Require<TMP_FontAsset>(FontPath(TitleFontName)),
+                HeadingFont = Require<TMP_FontAsset>(FontPath(HeadingFontName)),
+                NumberFont = Require<TMP_FontAsset>(FontPath(NumberFontName)),
+                BodyFont = Require<TMP_FontAsset>(FontPath(BodyFontName)),
+
+                Chaser = Require<Sprite>(CharacterFolder + "robot_chaser.png"),
+                Gunner = Require<Sprite>(CharacterFolder + "robot_gunner.png"),
+                Charger = Require<Sprite>(CharacterFolder + "robot_charger.png"),
+
+                RestartRequested = RequireChannel<VoidEventChannelSO>("RestartRequestedChannel"),
+                PauseRequested = RequireChannel<VoidEventChannelSO>("PauseRequestedChannel"),
+                ResumeRequested = RequireChannel<VoidEventChannelSO>("ResumeRequestedChannel"),
+                PauseChanged = RequireChannel<PauseChangedEventChannelSO>("PauseChangedChannel"),
+                RunEnded = RequireChannel<RunEndedEventChannelSO>("RunEndedChannel"),
+                ScoreChanged = RequireChannel<IntEventChannelSO>("ScoreChangedChannel"),
+                KillsChanged = RequireChannel<IntEventChannelSO>("KillsChangedChannel"),
+                WaveChanged = RequireChannel<WaveChangedEventChannelSO>("WaveChangedChannel"),
+                PlayerHealthChanged = RequireChannel<HealthChangedEventChannelSO>("PlayerHealthChangedChannel"),
+                EnemyKilled = RequireChannel<EnemyKilledEventChannelSO>("EnemyKilledChannel"),
+            };
+
+            assets.PhaseChanged = GetOrCreateChannel<GamePhaseChangedEventChannelSO>("GamePhaseChangedChannel");
+            assets.PlayRequested = GetOrCreateChannel<VoidEventChannelSO>("PlayRequestedChannel");
+            assets.MenuRequested = GetOrCreateChannel<VoidEventChannelSO>("MenuRequestedChannel");
+            assets.ArenaLeftEdgeChanged = GetOrCreateChannel<FloatEventChannelSO>("ArenaLeftEdgeChannel");
+
+            UiSpriteFactory.CreateAll(assets);
+            assets.ScorePopupPrefab = SavePopupPrefab(assets.NumberFont);
+            return assets;
+        }
+
+        // Saving over an existing prefab keeps its GUID, so references to it survive.
+        private static ScorePopup SavePopupPrefab(TMP_FontAsset font)
+        {
+            GameObject source = UiBuilder.CreateScorePopup(font);
+            try
+            {
+                return PrefabUtility.SaveAsPrefabAsset(source, PopupPrefabPath).GetComponent<ScorePopup>();
+            }
+            finally
+            {
+                Object.DestroyImmediate(source);
+            }
+        }
+
+        private static string FontPath(string name)
+        {
+            return FontFolder + name + ".asset";
+        }
+
+        private static T RequireChannel<T>(string name) where T : ScriptableObject
+        {
+            return Require<T>(DataFolder + name + ".asset");
+        }
+
+        private static T GetOrCreateChannel<T>(string name) where T : ScriptableObject
+        {
+            string path = DataFolder + name + ".asset";
+            T channel = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (channel == null)
+            {
+                channel = ScriptableObject.CreateInstance<T>();
+                AssetDatabase.CreateAsset(channel, path);
+            }
+
+            return channel;
+        }
+
+        private static T Require<T>(string path) where T : Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset == null)
+            {
+                throw new System.InvalidOperationException($"Missing {typeof(T).Name} at '{path}'.");
+            }
+
+            return asset;
+        }
+    }
+}

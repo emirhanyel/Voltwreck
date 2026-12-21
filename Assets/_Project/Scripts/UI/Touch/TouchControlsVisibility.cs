@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Game.UI.Touch
 {
@@ -24,9 +23,8 @@ namespace Game.UI.Touch
                 return;
             }
 
-            bool hasTouch = Application.isMobilePlatform || Touchscreen.current != null;
             bool forced = Application.isEditor && _forceShowInEditor;
-            _controlsRoot.SetActive(hasTouch || forced);
+            _controlsRoot.SetActive(TouchDevice.IsPresent || forced);
         }
     }
 }

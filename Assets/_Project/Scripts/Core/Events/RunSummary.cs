@@ -12,12 +12,16 @@ namespace Game.Core.Events
         /// <param name="kills">Enemies killed.</param>
         /// <param name="durationSeconds">Time spent playing, in seconds (game time, not real time).</param>
         /// <param name="won">True if every wave was cleared; false if the player died.</param>
-        public RunSummary(int score, int kills, float durationSeconds, bool won)
+        /// <param name="wave">The last wave that started.</param>
+        /// <param name="health">The player's HP when the run ended.</param>
+        public RunSummary(int score, int kills, float durationSeconds, bool won, WaveInfo wave, HealthInfo health)
         {
             Score = score;
             Kills = kills;
             DurationSeconds = durationSeconds;
             Won = won;
+            Wave = wave;
+            Health = health;
         }
 
         /// <summary>Final score.</summary>
@@ -31,5 +35,11 @@ namespace Game.Core.Events
 
         /// <summary>True if every wave was cleared; false if the player died.</summary>
         public bool Won { get; }
+
+        /// <summary>The last wave that started, out of how many.</summary>
+        public WaveInfo Wave { get; }
+
+        /// <summary>The player's HP when the run ended.</summary>
+        public HealthInfo Health { get; }
     }
 }

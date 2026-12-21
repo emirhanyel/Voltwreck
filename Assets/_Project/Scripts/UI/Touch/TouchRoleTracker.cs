@@ -79,7 +79,7 @@ namespace Game.UI.Touch
         /// <param name="id">Unique id of this touch.</param>
         /// <param name="start">Where the finger went down, in pixels.</param>
         /// <param name="position">Where it is now, in pixels.</param>
-        /// <param name="isOnMoveSide">Whether it went down on the move half of the screen.</param>
+        /// <param name="isOnMoveSide">Whether it went down in the move zone.</param>
         /// <param name="canControl">False if it started on UI or while the game is frozen.</param>
         public void Add(int id, Vector2 start, Vector2 position, bool isOnMoveSide, bool canControl)
         {

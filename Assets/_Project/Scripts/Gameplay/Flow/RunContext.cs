@@ -30,18 +30,25 @@ namespace Game.Gameplay.Flow
         /// <summary>True once every wave of the run was cleared.</summary>
         public bool Won { get; set; }
 
-        /// <summary>Clears score, clock and outcome for a new run.</summary>
+        /// <summary>The last wave that started this run.</summary>
+        public WaveInfo Wave { get; set; }
+
+        /// <summary>The player's latest HP. Not part of <see cref="ResetRun"/>: the player reports it, possibly before the run starts.</summary>
+        public HealthInfo Health { get; set; }
+
+        /// <summary>Clears score, clock, wave and outcome for a new run.</summary>
         public void ResetRun()
         {
             ElapsedSeconds = 0f;
             Won = false;
+            Wave = default;
             Score.Reset();
         }
 
         /// <summary>Snapshot of the run so far.</summary>
         public RunSummary CreateSummary()
         {
-            return new RunSummary(Score.Score, Score.Kills, ElapsedSeconds, Won);
+            return new RunSummary(Score.Score, Score.Kills, ElapsedSeconds, Won, Wave, Health);
         }
     }
 }

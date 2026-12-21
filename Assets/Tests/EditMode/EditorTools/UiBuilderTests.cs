@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Game.Editor.Ui;
+using Game.UI.Hud;
+using Game.UI.Popups;
+using Game.UI.Touch;
+using NUnit.Framework;
+using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace Game.Tests.EditMode.EditorTools
+{
+    /// <summary>
+    /// Builds the UI into the real game scene in memory and checks it. The scene is never saved, and
+    /// no asset is created: fonts, sprites and channels are stand-ins.
+    /// </summary>
+    public class UiBuilderTests
+    {
+        private const string ScenePath = "Assets/_Project/Scenes/Sandbox.unity";
+
+        // Fields that may stay empty.
+        private static readonly HashSet<string> Optional = new HashSet<string> { "VictoryPanel._subtitleLabel" };
+
+        private readonly List<Object> _created = new List<Object>();
+        private Transform _canvas;
+        private Transform _touch;
+        private UiAssets _assets;
+
+        [SetUp]
+        public void SetUp()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            _touch = Object.FindAnyObjectByType<TouchInputRouter>(FindObjectsInactive.Include).transform;
+            _canvas = _touch.GetComponentInParent<Canvas>(true).rootCanvas.transform;
+            _assets = CreateAssets();
+            UiBuilder.Build(_canvas, _touch, _assets);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            // Throws the changed scene away.
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            foreach (Object created in _created)
+            {
+                Object.DestroyImmediate(created);
+            }
+
+            _created.Clear();
+        }
+
+        [Test]
+        public void Build_AssignsEveryReference()
+        {
+            UiSceneWiring.Apply(_assets);
+
+            var missing = new List<string>();
+            foreach (MonoBehaviour behaviour in Object.FindObjectsByType<MonoBehaviour>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                string space = behaviour.GetType().Namespace ?? string.Empty;
+                if (space.StartsWith("Game."))
+                {
+                    AddMissingReferences(behaviour, missing);
+                }
+            }
+
+            Assert.IsEmpty(missing, string.Join(", ", missing));
+        }
+
+        [Test]
+        public void Build_Twice_GivesTheSameScreens_AndKeepsTouchControls()
+        {
+            int count = _canvas.childCount;
+
+            UiBuilder.Build(_canvas, _touch, _assets);
+
+            Assert.AreEqual(count, _canvas.childCount);
+            Assert.AreEqual(_touch, _canvas.GetChild(0));
+        }
+
+        [Test]
+        public void Wiring_Twice_AddsOnePopupSpawner()
+        {
+            UiSceneWiring.Apply(_assets);
+            UiSceneWiring.Apply(_assets);
+
+            Assert.AreEqual(1, Object.FindObjectsByType<ScorePopupSpawner>(FindObjectsSortMode.None).Length);
+        }
+
+        [Test]
+        public void Hud_OnlyThePauseButtonBlocksTouches()
+        {
+            Transform hud = _canvas.GetComponentInChildren<HudVisibility>(true).transform;
+
+            foreach (Graphic graphic in hud.GetComponentsInChildren<Graphic>(true))
+            {
+                Assert.AreEqual(graphic.name == "PauseButton", graphic.raycastTarget, graphic.name);
+            }
+        }
+
+        private static void AddMissingReferences(MonoBehaviour behaviour, List<string> missing)
+        {
+            using (var serialized = new SerializedObject(behaviour))
+            {
+                SerializedProperty property = serialized.GetIterator();
+                while (property.NextVisible(true))
+                {
+                    string field = $"{behaviour.name}.{property.propertyPath}";
+                    if (property.propertyType == SerializedPropertyType.ObjectReference
+                        && property.objectReferenceValue == null && !Optional.Contains(field))
+                    {
+                        missing.Add(field);
+                    }
+                }
+            }
+        }
+
+        // Gives every property of UiAssets a stand-in, so a new one can't be forgotten here.
+        private UiAssets CreateAssets()
+        {
+            var assets = new UiAssets();
+            foreach (PropertyInfo property in typeof(UiAssets).GetProperties())
+            {
+                property.SetValue(assets, CreateStandIn(property.PropertyType));
+            }
+
+            return assets;
+        }
+
+        private Object CreateStandIn(Type type)
+        {
+            if (type == typeof(TMP_FontAsset))
+            {
+                return TMP_Settings.defaultFontAsset;
+            }
+
+            if (type == typeof(ScorePopup))
+            {
+                // Lives in the scene and goes away with it.
+                return UiBuilder.CreateScorePopup(TMP_Settings.defaultFontAsset).GetComponent<ScorePopup>();
+            }
+
+            Object created = type == typeof(Sprite)
+                ? Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero)
+                : (Object)ScriptableObject.CreateInstance(type);
+            _created.Add(created);
+            return created;
+        }
+    }
+}

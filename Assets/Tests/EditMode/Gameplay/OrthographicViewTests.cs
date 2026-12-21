@@ -24,6 +24,21 @@ namespace Game.Tests.EditMode.Gameplay
             AssertVector(new Vector2(14f, 7f), OrthographicView.HalfSize(7f, 2f));
         }
 
+        [TestCase(3f, -2f, 100f, 50f)]
+        [TestCase(-7f, -7f, 0f, 0f)]
+        [TestCase(-9f, -2f, -20f, 50f)] // off screen to the left
+        public void WorldToScreen_MapsUnitsAroundTheCamera(float worldX, float worldY, float x, float y)
+        {
+            AssertVector(new Vector2(x, y),
+                OrthographicView.WorldToScreen(new Vector2(worldX, worldY), View, new Vector2(3f, -2f), Size));
+        }
+
+        [Test]
+        public void WorldToScreen_WithoutSize_IsTheViewCenter()
+        {
+            AssertVector(View.center, OrthographicView.WorldToScreen(Vector2.one, View, Vector2.zero, 0f));
+        }
+
         [TestCase(100f, 50f, 3f, -2f)]
         [TestCase(0f, 0f, -7f, -7f)]
         [TestCase(200f, 100f, 13f, 3f)]

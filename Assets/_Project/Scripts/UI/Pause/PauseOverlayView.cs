@@ -1,21 +1,22 @@
 using Game.Core.Events;
+using Game.UI.Common;
+using Game.UI.Touch;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Game.UI.Pause
 {
     /// <summary>
-    /// Full-screen "CLICK TO PLAY" / "TAP TO RESUME" overlay: shown while the run is paused, hidden
-    /// otherwise. Clicking or tapping anywhere on it only raises a channel; the game manager resumes.
+    /// Full-screen "PAUSED / TAP TO RESUME" overlay: shown while the run is paused, hidden otherwise.
+    /// Clicking or tapping it only raises a channel; the game manager resumes. The small MENU button on top
+    /// of it has its own <see cref="ButtonChannelRaiser"/> and takes its clicks before the overlay does.
     /// </summary>
     /// <remarks>
     /// Hidden with a CanvasGroup instead of SetActive, so this component stays enabled and subscribed.
     /// While visible it blocks raycasts, so touches on it never move the player or fire.
     /// uGUI buttons keep working at time scale 0 because UI uses unscaled time. On WebGL, the click on
-    /// the overlay is also what gives the canvas keyboard focus.
+    /// the overlay also gives the canvas its keyboard focus back.
     /// </remarks>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CanvasGroup))]
@@ -31,14 +32,11 @@ namespace Game.UI.Pause
         [SerializeField] private TMP_Text _messageLabel;
 
         [Header("Messages")]
-        [SerializeField] private string _firstStartPointerText = "CLICK TO PLAY";
-        [SerializeField] private string _firstStartTouchText = "TAP TO PLAY";
-        [SerializeField] private string _focusLostPointerText = "PAUSED\nCLICK TO RESUME";
-        [SerializeField] private string _focusLostTouchText = "PAUSED\nTAP TO RESUME";
+        [SerializeField] private string _pointerText = "CLICK TO RESUME";
+        [SerializeField] private string _touchText = "TAP TO RESUME";
 
         private CanvasGroup _group;
         private bool _isValid;
-        private bool _isTouch;
 
         private void Awake()
         {
@@ -50,9 +48,7 @@ namespace Game.UI.Pause
                 Debug.LogError($"{nameof(PauseOverlayView)} on '{name}' has unassigned references.", this);
             }
 
-            // Same rule as TouchControlsVisibility: phones, tablets and mobile browsers say "tap".
-            _isTouch = Application.isMobilePlatform || Touchscreen.current != null;
-            SetVisible(false);
+            _group.SetShown(false);
         }
 
         private void OnEnable()
@@ -81,48 +77,21 @@ namespace Game.UI.Pause
         {
             if (reason == PauseReason.None)
             {
-                SetVisible(false);
+                _group.SetShown(false);
+                UiSelection.ClearInside(transform);
                 return;
             }
 
-            _messageLabel.text = GetMessage(reason);
-            SetVisible(true);
+            _messageLabel.text = TouchDevice.IsPresent ? _touchText : _pointerText;
+            _group.SetShown(true);
 
             // Lets keyboard/gamepad resume with Submit (Enter, Space, A) where the app still has focus.
-            if (EventSystem.current != null)
-            {
-                EventSystem.current.SetSelectedGameObject(_resumeButton.gameObject);
-            }
-        }
-
-        private string GetMessage(PauseReason reason)
-        {
-            if (reason == PauseReason.FirstStart)
-            {
-                return _isTouch ? _firstStartTouchText : _firstStartPointerText;
-            }
-
-            return _isTouch ? _focusLostTouchText : _focusLostPointerText;
+            UiSelection.Select(_resumeButton);
         }
 
         private void OnResumeClicked()
         {
             _resumeRequested.Raise();
-        }
-
-        private void SetVisible(bool visible)
-        {
-            _group.alpha = visible ? 1f : 0f;
-            _group.interactable = visible;
-            _group.blocksRaycasts = visible;
-
-            // Don't leave the hidden button selected, or Submit would keep "clicking" it.
-            // (Explicit null checks: the ?. operator skips Unity's destroyed-object check.)
-            if (!visible && _resumeButton != null && EventSystem.current != null
-                && EventSystem.current.currentSelectedGameObject == _resumeButton.gameObject)
-            {
-                EventSystem.current.SetSelectedGameObject(null);
-            }
         }
     }
 }

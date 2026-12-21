@@ -29,6 +29,9 @@ namespace Game.Gameplay.Cameras
         private Vector3 _velocity;
         private Camera _camera;
 
+        /// <summary>Where the camera is without shake.</summary>
+        public Vector2 FollowPosition => _followPosition;
+
         public void SetTarget(Transform target)
         {
             _target = target;

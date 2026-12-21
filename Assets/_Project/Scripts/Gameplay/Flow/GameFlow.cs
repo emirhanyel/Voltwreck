@@ -12,16 +12,19 @@ namespace Game.Gameplay.Flow
     /// </summary>
     /// <remarks>
     /// Current flow:
-    /// StartRun -> Playing (or Paused, first start) &lt;--pause / resume--&gt; Paused;
+    /// StartRun -> Menu --play--> Playing, or straight to Playing (retry);
+    /// Playing &lt;--pause / resume--&gt; Paused;
     /// Playing or Paused --player died / all waves cleared--> GameOver (lost / won).
-    /// GameOver ignores pause and resume.
-    /// To add a state (Menu, UpgradeSelect, Results): write an <see cref="IState"/> class,
-    /// create it in the constructor, and add a method here that checks the current state and changes it.
+    /// Menu and GameOver ignore pause and resume. Going back to the menu reloads the scene (see GameManager).
+    /// To add a state (e.g. UpgradeSelect): write an <see cref="IState"/> class,
+    /// create it in the constructor, add a <see cref="GamePhase"/> for it, and add a method here that checks
+    /// the current state and changes it.
     /// </remarks>
     public sealed class GameFlow
     {
         private readonly StateMachine _machine = new StateMachine();
         private readonly RunContext _context;
+        private readonly MenuState _menu;
         private readonly PlayingState _playing;
         private readonly PausedState _paused;
         private readonly GameOverState _gameOver;
@@ -35,17 +38,28 @@ namespace Game.Gameplay.Flow
         /// </summary>
         public event Action<PauseReason> PauseChanged;
 
+        /// <summary>Raised after each completed state change, with the new phase.</summary>
+        public event Action<GamePhase> PhaseChanged;
+
         /// <summary>Creates the flow. No state is entered until <see cref="StartRun"/>.</summary>
         public GameFlow(ScoreModel score, ITimeScale timeScale)
         {
             _context = new RunContext(score, timeScale);
+            _menu = new MenuState(_context);
             _playing = new PlayingState(_context);
             _paused = new PausedState(_context);
             _gameOver = new GameOverState(_context, OnRunEnded);
+            _machine.StateChanged += OnStateChanged;
         }
 
         /// <summary>The current state, or null before <see cref="StartRun"/> / after <see cref="Shutdown"/>.</summary>
         public IState CurrentState => _machine.CurrentState;
+
+        /// <summary>The current state as the public enum; <see cref="GamePhase.None"/> when there is none.</summary>
+        public GamePhase Phase => ToPhase(_machine.CurrentState);
+
+        /// <summary>True while the main menu is open.</summary>
+        public bool IsInMenu => _machine.CurrentState == _menu;
 
         /// <summary>True while a run is in progress and not paused.</summary>
         public bool IsPlaying => _machine.CurrentState == _playing;
@@ -65,19 +79,33 @@ namespace Game.Gameplay.Flow
         /// <summary>Seconds played in this run.</summary>
         public float ElapsedSeconds => _context.ElapsedSeconds;
 
-        /// <summary>Resets score and clock and enters Playing, or Paused (first start) if asked.</summary>
-        /// <param name="startPaused">Start behind the "click to play" pause, e.g. on the first load of a session.</param>
-        public void StartRun(bool startPaused = false)
+        /// <summary>Resets score and clock and enters Playing, or Menu if asked.</summary>
+        /// <param name="openMenu">Open the main menu and wait for <see cref="Play"/>.</param>
+        public void StartRun(bool openMenu = false)
         {
             _context.ResetRun();
-            if (startPaused)
-            {
-                EnterPaused(PauseReason.FirstStart);
-            }
-            else
+            ChangeTo(openMenu ? _menu : (IState)_playing);
+        }
+
+        /// <summary>Menu -> Playing. Ignored in any other state.</summary>
+        public void Play()
+        {
+            if (IsInMenu)
             {
                 ChangeTo(_playing);
             }
+        }
+
+        /// <summary>Remembers the last wave that started, for the run's summary.</summary>
+        public void SetWave(WaveInfo wave)
+        {
+            _context.Wave = wave;
+        }
+
+        /// <summary>Remembers the player's latest HP, for the run's summary.</summary>
+        public void SetHealth(HealthInfo health)
+        {
+            _context.Health = health;
         }
 
         /// <summary>Advances the current state.</summary>
@@ -111,7 +139,7 @@ namespace Game.Gameplay.Flow
         }
 
         /// <summary>
-        /// Playing -> Paused. Ignored in any other state: before the run, in GameOver, and when already
+        /// Playing -> Paused. Ignored in any other state: before the run, in Menu or GameOver, and when already
         /// paused (the first reason is kept).
         /// </summary>
         /// <param name="reason">Why the run pauses. <see cref="Core.Events.PauseReason.None"/> is ignored.</param>
@@ -185,6 +213,31 @@ namespace Game.Gameplay.Flow
 
             PauseReason = reason;
             PauseChanged?.Invoke(reason);
+        }
+
+        private GamePhase ToPhase(IState state)
+        {
+            if (state == null)
+            {
+                return GamePhase.None;
+            }
+
+            if (state == _menu)
+            {
+                return GamePhase.Menu;
+            }
+
+            if (state == _playing)
+            {
+                return GamePhase.Playing;
+            }
+
+            return state == _paused ? GamePhase.Paused : GamePhase.GameOver;
+        }
+
+        private void OnStateChanged(IState previous, IState current)
+        {
+            PhaseChanged?.Invoke(ToPhase(current));
         }
 
         private void OnRunEnded(RunSummary summary)

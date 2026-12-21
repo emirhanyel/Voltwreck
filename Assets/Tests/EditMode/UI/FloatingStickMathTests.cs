@@ -17,15 +17,6 @@ namespace Game.Tests.EditMode.UI
             Assert.That(actual.y, Is.EqualTo(expected.y).Within(Tolerance), "y");
         }
 
-        [TestCase(0f, true)]
-        [TestCase(1249f, true)]
-        [TestCase(1250f, false)]
-        [TestCase(2400f, false)]
-        public void IsLeftHalf_SplitsAtTheMiddleOfTheSafeArea(float x, bool expected)
-        {
-            Assert.AreEqual(expected, FloatingStickMath.IsLeftHalf(new Vector2(x, 500f), SafeArea));
-        }
-
         [Test]
         public void Value_AtOrigin_IsZero()
         {

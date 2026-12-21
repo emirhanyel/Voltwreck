@@ -315,14 +315,17 @@ namespace Game.Tests.EditMode.Gameplay
         }
 
         [Test]
-        public void Pause_WhileFirstStartPause_KeepsFirstStartReason()
+        public void Pause_InMenu_IsIgnored()
         {
-            _flow.StartRun(startPaused: true);
+            _flow.StartRun(openMenu: true);
             List<PauseReason> changes = RecordPauseChanges();
 
             _flow.Pause(PauseReason.FocusLost);
+            _flow.Pause(PauseReason.UserRequested);
+            _flow.Resume();
 
-            Assert.AreEqual(PauseReason.FirstStart, _flow.PauseReason);
+            Assert.IsTrue(_flow.IsInMenu);
+            Assert.AreEqual(0f, _time.Value);
             Assert.IsEmpty(changes);
         }
 
@@ -343,18 +346,17 @@ namespace Game.Tests.EditMode.Gameplay
             CollectionAssert.AreEqual(new[] { PauseReason.UserRequested, PauseReason.None }, changes);
         }
 
-        [TestCase(true, PauseReason.FirstStart)]
-        [TestCase(false, PauseReason.FocusLost)]
-        public void UserRequestedPause_WhilePaused_KeepsFirstReason(bool startPaused, PauseReason expected)
+        [Test]
+        public void UserRequestedPause_WhilePaused_KeepsFirstReason()
         {
-            _flow.StartRun(startPaused);
+            _flow.StartRun();
             _flow.Pause(PauseReason.FocusLost);
             List<PauseReason> changes = RecordPauseChanges();
 
             _flow.Pause(PauseReason.UserRequested);
 
             Assert.IsTrue(_flow.IsPaused);
-            Assert.AreEqual(expected, _flow.PauseReason);
+            Assert.AreEqual(PauseReason.FocusLost, _flow.PauseReason);
             Assert.IsEmpty(changes);
         }
 
@@ -439,22 +441,100 @@ namespace Game.Tests.EditMode.Gameplay
         }
 
         [Test]
-        public void StartRun_Paused_EntersFirstStartPause_ThenResumeStartsPlaying()
+        public void StartRun_InMenu_IsFrozen_ThenPlayStartsPlaying()
         {
             List<PauseReason> changes = RecordPauseChanges();
 
-            _flow.StartRun(startPaused: true);
+            _flow.StartRun(openMenu: true);
+            _flow.Tick(5f);
+            Kill(100);
 
-            Assert.IsTrue(_flow.IsPaused);
-            Assert.AreEqual(PauseReason.FirstStart, _flow.PauseReason);
+            Assert.IsTrue(_flow.IsInMenu);
             Assert.AreEqual(0f, _time.Value);
             Assert.AreEqual(0f, _flow.ElapsedSeconds);
+            Assert.AreEqual(0, _score.Score);
 
-            _flow.Resume();
+            _flow.Play();
 
             Assert.IsTrue(_flow.IsPlaying);
             Assert.AreEqual(1f, _time.Value);
-            CollectionAssert.AreEqual(new[] { PauseReason.FirstStart, PauseReason.None }, changes);
+            Assert.IsEmpty(changes); // the menu is not a pause
+        }
+
+        [Test]
+        public void PlayerDiedOrWon_InMenu_AreIgnored()
+        {
+            _flow.StartRun(openMenu: true);
+
+            _flow.HandlePlayerDied();
+            _flow.HandleAllWavesCleared();
+
+            Assert.IsTrue(_flow.IsInMenu);
+            Assert.IsEmpty(_runsEnded);
+        }
+
+        [Test]
+        public void Play_OutsideMenu_IsIgnored()
+        {
+            _flow.Play();
+            Assert.IsNull(_flow.CurrentState);
+
+            _flow.StartRun();
+            _flow.Pause(PauseReason.UserRequested);
+            _flow.Play();
+            Assert.IsTrue(_flow.IsPaused);
+
+            _flow.HandlePlayerDied();
+            _flow.Play();
+            Assert.IsTrue(_flow.IsGameOver);
+        }
+
+        [Test]
+        public void Shutdown_FromMenu_RestoresNormalSpeed()
+        {
+            _flow.StartRun(openMenu: true);
+
+            _flow.Shutdown();
+
+            Assert.IsNull(_flow.CurrentState);
+            Assert.AreEqual(1f, _time.Value);
+        }
+
+        [Test]
+        public void PhaseChanged_ReportsEveryStateInOrder()
+        {
+            var phases = new List<GamePhase>();
+            _flow.PhaseChanged += phases.Add;
+            Assert.AreEqual(GamePhase.None, _flow.Phase);
+
+            _flow.StartRun(openMenu: true);
+            _flow.Play();
+            _flow.Pause(PauseReason.UserRequested);
+            _flow.Resume();
+            _flow.HandlePlayerDied();
+            Assert.AreEqual(GamePhase.GameOver, _flow.Phase);
+            _flow.Shutdown();
+
+            CollectionAssert.AreEqual(new[]
+            {
+                GamePhase.Menu, GamePhase.Playing, GamePhase.Paused, GamePhase.Playing, GamePhase.GameOver, GamePhase.None,
+            }, phases);
+        }
+
+        [Test]
+        public void Summary_HasLatestWaveAndHealth_AlsoHealthReportedBeforeTheRun()
+        {
+            _flow.SetHealth(new HealthInfo(100f, 120f)); // the player reports its HP in Start, maybe before the flow
+            _flow.StartRun();
+            _flow.SetWave(new WaveInfo(1, 5));
+            _flow.SetWave(new WaveInfo(3, 5));
+
+            _flow.HandleAllWavesCleared();
+
+            Assert.AreEqual(3, _runsEnded[0].Wave.Number);
+            Assert.AreEqual(5, _runsEnded[0].Wave.Total);
+            Assert.AreEqual(100f, _runsEnded[0].Health.Current);
+            Assert.AreEqual(120f, _runsEnded[0].Health.Max);
         }
 
         [Test]

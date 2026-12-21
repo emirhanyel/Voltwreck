@@ -12,6 +12,7 @@ namespace Game.Gameplay.Waves
     /// <see cref="EnemyPool"/>), feeds it kills, and publishes wave changes and the win on channels.
     /// </summary>
     /// <remarks>
+    /// Wave 1 begins the first time the game is Playing, not on load, so nothing happens behind the main menu.
     /// Ticks with <c>Time.deltaTime</c> (scaled), so it freezes whenever the game flow sets time scale 0
     /// (Game Over, later pause/upgrade screens). It stops for good when the run ends.
     /// Every enemy kill counts as a wave enemy: don't run another spawner (e.g. DebugEnemySpawner) alongside it.
@@ -42,6 +43,7 @@ namespace Game.Gameplay.Waves
         [Header("Listens to")]
         [SerializeField] private EnemyKilledEventChannelSO _enemyKilled;
         [SerializeField] private RunEndedEventChannelSO _runEnded;
+        [SerializeField] private GamePhaseChangedEventChannelSO _phaseChanged;
 
         [Header("Raises")]
         [SerializeField] private WaveChangedEventChannelSO _waveChanged;
@@ -59,7 +61,8 @@ namespace Game.Gameplay.Waves
         {
             if (_waveSet == null || _player == null || _spawnPoints == null || _spawnPoints.Length == 0
                 || Array.IndexOf(_spawnPoints, null) >= 0 || _pools == null
-                || _enemyKilled == null || _runEnded == null || _waveChanged == null || _allWavesCleared == null)
+                || _enemyKilled == null || _runEnded == null || _waveChanged == null || _allWavesCleared == null
+                || _phaseChanged == null)
             {
                 Debug.LogError($"{nameof(WaveSpawner)} on '{name}' has unassigned references.", this);
                 enabled = false;
@@ -95,6 +98,7 @@ namespace Game.Gameplay.Waves
             _scheduler.AllWavesCleared += OnAllWavesCleared;
             _enemyKilled.OnEventRaised += OnEnemyKilled;
             _runEnded.OnEventRaised += OnRunEnded;
+            _phaseChanged.OnEventRaised += OnPhaseChanged;
         }
 
         private void OnDisable()
@@ -108,13 +112,7 @@ namespace Game.Gameplay.Waves
             _scheduler.AllWavesCleared -= OnAllWavesCleared;
             _enemyKilled.OnEventRaised -= OnEnemyKilled;
             _runEnded.OnEventRaised -= OnRunEnded;
-        }
-
-        private void Start()
-        {
-            // Start, not Awake: by now every UI listener has subscribed in OnEnable and sees wave 1.
-            _isRunning = true;
-            _scheduler.Begin();
+            _phaseChanged.OnEventRaised -= OnPhaseChanged;
         }
 
         private void Update()
@@ -146,6 +144,16 @@ namespace Game.Gameplay.Waves
 
             pool.Spawn(_pointPositions[index], _player);
             return true;
+        }
+
+        private void OnPhaseChanged(GamePhase phase)
+        {
+            // Only the first time: resuming from a pause is also Playing.
+            if (phase == GamePhase.Playing && _scheduler.Phase == WavePhase.NotStarted)
+            {
+                _isRunning = true;
+                _scheduler.Begin();
+            }
         }
 
         private void OnWaveStarted(int index)

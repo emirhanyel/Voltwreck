@@ -10,7 +10,7 @@ namespace Game.UI.Touch
     /// <summary>
     /// Reads the touchscreen and sends each finger where it belongs: the move finger to the
     /// <see cref="FloatingMoveStick"/>, the aim finger to a channel. The rules live in
-    /// <see cref="TouchRoleTracker"/>.
+    /// <see cref="TouchRoleTracker"/> and <see cref="MoveZone"/>.
     /// </summary>
     /// <remarks>
     /// Lives in UI because it must ask the EventSystem whether a touch started on a button or overlay.
@@ -27,11 +27,19 @@ namespace Game.UI.Touch
         [Tooltip("Raised when the aiming finger is pressed, dragged or lifted.")]
         [SerializeField] private AimTouchEventChannelSO _aimTouch;
 
+        [Header("Move zone")]
+        [Tooltip("Raised with the screen x of the arena's left wall. Optional: without it the minimum width is used.")]
+        [SerializeField] private FloatEventChannelSO _arenaLeftEdgeChanged;
+
+        [Tooltip("The move zone ends at the arena's left wall, but is never narrower than this part of the safe area.")]
+        [SerializeField, Range(0f, 1f)] private float _minMoveZoneFraction = 0.2f;
+
         private readonly TouchRoleTracker _tracker = new TouchRoleTracker(MaxFingers);
         private readonly List<RaycastResult> _raycastResults = new List<RaycastResult>();
         private PointerEventData _pointerData;
         private AimTouchInfo _lastAim;
         private bool _isFirstUpdate;
+        private float _arenaLeftEdge = float.NaN; // not known yet
 
         private void Awake()
         {
@@ -45,10 +53,19 @@ namespace Game.UI.Touch
         private void OnEnable()
         {
             _isFirstUpdate = true;
+            if (_arenaLeftEdgeChanged != null)
+            {
+                _arenaLeftEdgeChanged.OnEventRaised += OnArenaLeftEdgeChanged;
+            }
         }
 
         private void OnDisable()
         {
+            if (_arenaLeftEdgeChanged != null)
+            {
+                _arenaLeftEdgeChanged.OnEventRaised -= OnArenaLeftEdgeChanged;
+            }
+
             _tracker.ReleaseAll();
             if (_moveStick != null)
             {
@@ -88,6 +105,11 @@ namespace Game.UI.Touch
             SetAim(isAiming ? new AimTouchInfo(aimPosition) : default);
         }
 
+        private void OnArenaLeftEdgeChanged(float screenX)
+        {
+            _arenaLeftEdge = screenX;
+        }
+
         private void TrackFingers(bool canControl, Rect safeArea)
         {
             _tracker.BeginFrame();
@@ -123,8 +145,8 @@ namespace Game.UI.Touch
                 if (!_tracker.TryUpdate(id, position))
                 {
                     Vector2 start = touch.startPosition.ReadValue();
-                    _tracker.Add(id, start, position, FloatingStickMath.IsLeftHalf(start, safeArea),
-                        canControl && !IsOverUi(start));
+                    bool isInMoveZone = MoveZone.Contains(start, safeArea, _arenaLeftEdge, _minMoveZoneFraction);
+                    _tracker.Add(id, start, position, isInMoveZone, canControl && !IsOverUi(start));
                 }
             }
         }

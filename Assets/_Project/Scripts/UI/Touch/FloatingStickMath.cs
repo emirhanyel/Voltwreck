@@ -5,12 +5,6 @@ namespace Game.UI.Touch
     /// <summary>Pure math for the floating move stick. All positions are in screen pixels.</summary>
     public static class FloatingStickMath
     {
-        /// <summary>Whether a touch lands on the left half of the usable area.</summary>
-        public static bool IsLeftHalf(Vector2 position, Rect area)
-        {
-            return position.x < area.center.x;
-        }
-
         /// <summary>Stick value for a finger: its offset from the origin, full (length 1) at the range.</summary>
         /// <param name="origin">Where the finger went down.</param>
         /// <param name="position">Where the finger is now.</param>

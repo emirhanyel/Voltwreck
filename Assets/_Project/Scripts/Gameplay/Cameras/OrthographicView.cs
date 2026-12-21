@@ -29,5 +29,23 @@ namespace Game.Gameplay.Cameras
             float unitsPerPixel = orthographicSize * 2f / pixelRect.height;
             return cameraPosition + (screenPosition - pixelRect.center) * unitsPerPixel;
         }
+
+        /// <summary>Screen position of a world point; the inverse of <see cref="ScreenToWorld"/>.
+        /// Returns the view's center for an orthographic size that is not positive.</summary>
+        /// <param name="worldPosition">Point on the XY plane.</param>
+        /// <param name="pixelRect">The camera's view in screen pixels.</param>
+        /// <param name="cameraPosition">World position of the camera.</param>
+        /// <param name="orthographicSize">The camera's orthographic size.</param>
+        public static Vector2 WorldToScreen(Vector2 worldPosition, Rect pixelRect, Vector2 cameraPosition,
+            float orthographicSize)
+        {
+            if (!(orthographicSize > 0f))
+            {
+                return pixelRect.center;
+            }
+
+            float pixelsPerUnit = pixelRect.height / (orthographicSize * 2f);
+            return pixelRect.center + (worldPosition - cameraPosition) * pixelsPerUnit;
+        }
     }
 }

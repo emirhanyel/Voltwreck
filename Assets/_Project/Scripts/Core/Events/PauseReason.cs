@@ -6,13 +6,10 @@ namespace Game.Core.Events
         /// <summary>Not paused.</summary>
         None = 0,
 
-        /// <summary>The first run of the session waits for a click (which also gives the WebGL canvas keyboard focus).</summary>
-        FirstStart = 1,
-
         /// <summary>The app lost focus or went to the background.</summary>
-        FocusLost = 2,
+        FocusLost = 1,
 
-        /// <summary>The player asked for it, e.g. with the Android back button.</summary>
-        UserRequested = 3,
+        /// <summary>The player asked for it, with the pause button or Android back.</summary>
+        UserRequested = 2,
     }
 }
