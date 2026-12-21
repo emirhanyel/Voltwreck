@@ -149,3 +149,15 @@ Builds/
 CLAUDE.md
 
 docs/ai-log.md
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets
+.env
+*.env
+*password*.txt
+*service-account*.json
+secrets/
