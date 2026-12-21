@@ -1,6 +1,6 @@
 # Voltwreck
 
-[![Play on itch.io](https://img.shields.io/badge/Play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itch.io&logoColor=white)](https://yelapps.itch.io/voltwreck)
+[![Play on itch.io](https://img.shields.io/badge/Play%20on-itch.io-FA5C5C?style=for-the-badge&logo=itch.io&logoColor=white)](https://yelapps.itch.io/voltwreck) [![My puzzle game: Botsplosion](https://img.shields.io/badge/My%20puzzle%20game-Botsplosion-7B61FF?style=for-the-badge&logo=itch.io&logoColor=white)](https://yelapps.itch.io/botsplosion)
 
 Voltwreck is a 2D top-down arena shooter I'm developing with Unity. You fight your way through waves of hostile robots in a closed arena.
 
@@ -12,7 +12,7 @@ My main goal with this project is to build a complete game from scratch while im
 - Three enemy types: **Chaser** rushes at you, **Gunner** keeps its distance and fires telegraphed shots, **Charger** winds up and dashes.
 - Game feel: hit-stop, screen shake, hit sparks, explosions, scorch marks and muzzle flash.
 
-**Controls:** Desktop: WASD to move, mouse to aim, left click to fire. Touch: drag on the left half to move, touch and hold anywhere else to aim and fire.
+**Controls:** Move: drag anywhere on the left side of the screen (up to the arena edge). Aim and fire: drag on the right side. Pause: the button in the top-right corner, or the Back button.
 
 **Planned:** an upgrade choice after each wave, combinable builds, and a boss in the fifth wave.
 
@@ -32,7 +32,7 @@ I split the project into separate assemblies to keep the codebase organized and 
 | --- | --- |
 | Game.Core | Shared systems, stats and events |
 | Game.Gameplay | Combat, enemies, waves and camera |
-| Game.UI | HUD, touch controls and in-game screens |
+| Game.UI | Main menu, HUD, touch controls, pause and result screens |
 | Game.Services | Platform-specific integrations |
 | Game.Bootstrap | Game initialization and dependencies |
 
@@ -103,6 +103,8 @@ powershell -ExecutionPolicy Bypass -File ./tools/run-tests.ps1 editmode
 This is a personal project I'm developing in my spare time.
 
 I occasionally use Claude Code to explore different implementation approaches, review code and help troubleshoot issues during development.
+
+The UI is built from code: run Voltwreck > Rebuild UI in the Editor to regenerate the canvas, panels and 9-slice sprites.
 
 ## Author
 
