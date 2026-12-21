@@ -20,6 +20,9 @@ namespace Game.Editor.Ui
         public static readonly Color Orange = new Color32(0xFF, 0xB0, 0x40, 0xFF);
         public static readonly Color Red = new Color32(0xFF, 0x4D, 0x5E, 0xFF);
         public static readonly Color Green = new Color32(0x4B, 0xE3, 0x8A, 0xFF);
+        public static readonly Color Chaser = new Color32(0xFF, 0x8A, 0x8A, 0xFF);
+        public static readonly Color Gunner = new Color32(0x8A, 0xE8, 0xFF, 0xFF);
+        public static readonly Color Charger = new Color32(0xC9, 0x9B, 0xFF, 0xFF);
         public static readonly Color SegmentBack = new Color32(0xF2, 0xF5, 0xF8, 0x0A); // 4%, looks like about 17%
         public static readonly Color StatCell = new Color32(0xF2, 0xF5, 0xF8, 0x04); // 1.5%, looks like about 9%
 

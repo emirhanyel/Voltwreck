@@ -250,7 +250,7 @@ namespace Game.Editor.Ui
             Color accent = isVictory ? UiTheme.Cyan : UiTheme.Orange;
             RectTransform root = NewRect(canvas, isVictory ? "VictoryPanel" : "GameOverPanel", typeof(CanvasGroup));
             AddBackdrop(root, UiTheme.MenuDim);
-            RectTransform window = elements.NewPanel(root, "Window", accent);
+            RectTransform window = elements.NewPanel(root, "Window", isVictory ? UiTheme.Cyan : UiTheme.Red);
 
             TMP_Text label = NewText(window, "Label", isVictory ? "VICTORY" : "RUN OVER", assets.HeadingFont, 32f,
                 isVictory ? UiTheme.Cyan : UiTheme.Red, TextAlignmentOptions.Center);
@@ -387,15 +387,16 @@ namespace Game.Editor.Ui
                 TextAlignmentOptions.Left);
             Row(title.rectTransform, 34f, 48f, 36f, 36f);
 
-            BuildEnemy(panel, assets, 0, assets.Chaser, "CHASER", "Runs straight at you.");
-            BuildEnemy(panel, assets, 1, assets.Gunner, "GUNNER", "Keeps its distance and shoots.");
-            BuildEnemy(panel, assets, 2, assets.Charger, "CHARGER", "Winds up, then dashes. Sidestep!");
+            BuildEnemy(panel, assets, 0, assets.Chaser, UiTheme.Chaser, "CHASER", "Runs straight at you.");
+            BuildEnemy(panel, assets, 1, assets.Gunner, UiTheme.Gunner, "GUNNER", "Keeps its distance and shoots.");
+            BuildEnemy(panel, assets, 2, assets.Charger, UiTheme.Charger, "CHARGER", "Winds up, then dashes. Sidestep!");
         }
 
-        private static void BuildEnemy(Transform panel, UiAssets assets, int index, Sprite sprite, string name, string text)
+        private static void BuildEnemy(Transform panel, UiAssets assets, int index, Sprite sprite, Color tint,
+            string name, string text)
         {
             RectTransform row = Row(NewRect(panel, name), 106f + index * 156f, 140f, 36f, 36f);
-            Image icon = NewImage(row, "Icon", sprite, Color.white);
+            Image icon = NewImage(row, "Icon", sprite, tint);
             icon.preserveAspect = true;
             Pin(icon.rectTransform, MiddleLeft, Vector2.zero, new Vector2(130f, 90f));
 
@@ -403,7 +404,7 @@ namespace Game.Editor.Ui
             icon.rectTransform.pivot = Center;
             icon.rectTransform.anchoredPosition = new Vector2(65f, 0f);
 
-            TMP_Text title = NewText(row, "Name", name, assets.HeadingFont, 34f, UiTheme.Orange, TextAlignmentOptions.Left);
+            TMP_Text title = NewText(row, "Name", name, assets.HeadingFont, 34f, tint, TextAlignmentOptions.Left);
             Row(title.rectTransform, 24f, 44f, 160f);
             TMP_Text description = NewText(row, "Description", text, assets.BodyFont, UiTheme.BodySize, UiTheme.MutedLight,
                 TextAlignmentOptions.Left);

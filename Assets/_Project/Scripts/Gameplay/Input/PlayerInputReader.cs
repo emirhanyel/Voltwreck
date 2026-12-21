@@ -16,13 +16,17 @@ namespace Game.Gameplay.Input
         [Tooltip("Raised by the touch controls. Optional: without it touch aiming does nothing.")]
         [SerializeField] private AimTouchEventChannelSO _aimTouchChanged;
 
+        [Tooltip("Raised when a mouse press starts on UI, and when it ends. Optional: without it UI clicks also fire.")]
+        [SerializeField] private BoolEventChannelSO _mouseBlockedChanged;
+
         private Controls _controls;
+        private bool _isMouseBlocked;
 
         /// <summary>Move input, each axis in -1..1 (keyboard diagonals can reach length ~1.41).</summary>
         public Vector2 Move => _controls.Player.Move.ReadValue<Vector2>();
 
-        /// <summary>True while the fire button / trigger is held.</summary>
-        public bool FireHeld => _controls.Player.Fire.IsPressed();
+        /// <summary>True while the fire button / trigger is held. A mouse press that started on UI doesn't count.</summary>
+        public bool FireHeld => _controls.Player.Fire.IsPressed() && !(_isMouseBlocked && IsFiringWithMouse);
 
         /// <summary>True on the frame the dash button went down. No dash behaviour uses it yet.</summary>
         public bool DashPressedThisFrame => _controls.Player.Dash.WasPressedThisFrame();
@@ -38,6 +42,8 @@ namespace Game.Gameplay.Input
 
         /// <summary>The finger that aims and fires, if any.</summary>
         public AimTouchInfo AimTouch { get; private set; }
+
+        private bool IsFiringWithMouse => _controls.Player.Fire.activeControl?.device is Mouse;
 
         private void Awake()
         {
@@ -56,6 +62,11 @@ namespace Game.Gameplay.Input
             {
                 _aimTouchChanged.OnEventRaised += OnAimTouchChanged;
             }
+
+            if (_mouseBlockedChanged != null)
+            {
+                _mouseBlockedChanged.OnEventRaised += OnMouseBlockedChanged;
+            }
         }
 
         private void OnDisable()
@@ -66,7 +77,13 @@ namespace Game.Gameplay.Input
                 _aimTouchChanged.OnEventRaised -= OnAimTouchChanged;
             }
 
+            if (_mouseBlockedChanged != null)
+            {
+                _mouseBlockedChanged.OnEventRaised -= OnMouseBlockedChanged;
+            }
+
             AimTouch = default;
+            _isMouseBlocked = false;
         }
 
         private void OnDestroy()
@@ -79,6 +96,11 @@ namespace Game.Gameplay.Input
         private void OnAimTouchChanged(AimTouchInfo touch)
         {
             AimTouch = touch;
+        }
+
+        private void OnMouseBlockedChanged(bool isBlocked)
+        {
+            _isMouseBlocked = isBlocked;
         }
 
         private void OnAim(InputAction.CallbackContext context)

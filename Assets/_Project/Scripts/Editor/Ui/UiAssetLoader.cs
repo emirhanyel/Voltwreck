@@ -68,6 +68,7 @@ namespace Game.Editor.Ui
             assets.PlayRequested = GetOrCreateChannel<VoidEventChannelSO>("PlayRequestedChannel");
             assets.MenuRequested = GetOrCreateChannel<VoidEventChannelSO>("MenuRequestedChannel");
             assets.ArenaLeftEdgeChanged = GetOrCreateChannel<FloatEventChannelSO>("ArenaLeftEdgeChannel");
+            assets.MouseBlockedChanged = GetOrCreateChannel<BoolEventChannelSO>("MouseBlockedChannel");
 
             UiSpriteFactory.CreateAll(assets);
             assets.ScorePopupPrefab = SavePopupPrefab(assets.NumberFont);

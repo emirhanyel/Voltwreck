@@ -1,9 +1,12 @@
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Flow;
+using Game.Gameplay.Input;
 using Game.Gameplay.Waves;
+using Game.UI.Pointer;
 using Game.UI.Popups;
 using Game.UI.Touch;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace Game.Editor.Ui
 {
@@ -33,6 +36,16 @@ namespace Game.Editor.Ui
 
             SerializedWiring.Set(publisher, "_leftEdgeChanged", assets.ArenaLeftEdgeChanged);
             SerializedWiring.Set(Find<TouchInputRouter>(), "_arenaLeftEdgeChanged", assets.ArenaLeftEdgeChanged);
+
+            // On the EventSystem, because it is always active and the canvas is rebuilt.
+            GameObject eventSystem = Find<EventSystem>().gameObject;
+            if (!eventSystem.TryGetComponent(out MousePressRouter mouse))
+            {
+                mouse = eventSystem.AddComponent<MousePressRouter>();
+            }
+
+            SerializedWiring.Set(mouse, "_mouseBlockedChanged", assets.MouseBlockedChanged);
+            SerializedWiring.Set(Find<PlayerInputReader>(), "_mouseBlockedChanged", assets.MouseBlockedChanged);
 
             ScorePopupSpawner spawner = Object.FindAnyObjectByType<ScorePopupSpawner>(FindObjectsInactive.Include);
             if (spawner == null)

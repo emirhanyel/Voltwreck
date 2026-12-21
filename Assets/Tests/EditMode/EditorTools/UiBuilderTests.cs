@@ -104,6 +104,26 @@ namespace Game.Tests.EditMode.EditorTools
             }
         }
 
+        [TestCase("CHASER", "FF8A8A")]
+        [TestCase("GUNNER", "8AE8FF")]
+        [TestCase("CHARGER", "C99BFF")]
+        public void MainMenu_TintsEnemyIconAndName(string enemy, string expected)
+        {
+            Transform row = _canvas.Find("MainMenu/SafeArea/EnemyPanel/" + enemy);
+
+            Assert.AreEqual(expected, ColorUtility.ToHtmlStringRGB(row.Find("Icon").GetComponent<Graphic>().color));
+            Assert.AreEqual(expected, ColorUtility.ToHtmlStringRGB(row.Find("Name").GetComponent<Graphic>().color));
+        }
+
+        [TestCase("GameOverPanel", "FF4D5E")]
+        [TestCase("VictoryPanel", "6BE3FF")]
+        public void ResultPanel_HasItsBorderColor(string panel, string expected)
+        {
+            var border = _canvas.Find(panel + "/Window/Border").GetComponent<Graphic>();
+
+            Assert.AreEqual(expected, ColorUtility.ToHtmlStringRGB(border.color));
+        }
+
         private static void AddMissingReferences(MonoBehaviour behaviour, List<string> missing)
         {
             using (var serialized = new SerializedObject(behaviour))

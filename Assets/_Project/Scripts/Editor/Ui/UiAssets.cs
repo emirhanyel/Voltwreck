@@ -39,6 +39,7 @@ namespace Game.Editor.Ui
         public HealthChangedEventChannelSO PlayerHealthChanged { get; set; }
         public EnemyKilledEventChannelSO EnemyKilled { get; set; }
         public FloatEventChannelSO ArenaLeftEdgeChanged { get; set; }
+        public BoolEventChannelSO MouseBlockedChanged { get; set; }
 
         // Prefabs
         public ScorePopup ScorePopupPrefab { get; set; }
