@@ -1,0 +1,42 @@
+using UnityEngine;
+
+namespace Game.Gameplay.Upgrades
+{
+    /// <summary>One upgrade: texts, icon color, stack limit and effect. Never changed at runtime.</summary>
+    [CreateAssetMenu(fileName = "Upgrade", menuName = "Voltwreck/Upgrade Definition")]
+    public sealed class UpgradeDefinitionSO : ScriptableObject
+    {
+        [Tooltip("Stable identifier, unique per upgrade.")]
+        [SerializeField] private string _id;
+
+        [SerializeField] private string _displayName;
+
+        [Tooltip("Short: it gets two lines on the card.")]
+        [SerializeField] private string _description;
+
+        [SerializeField] private Color _iconTint = Color.white;
+
+        [Tooltip("How many times it can be picked in one run. 0 = no limit.")]
+        [SerializeField, Min(0)] private int _maxStacks = 1;
+
+        [SerializeField] private UpgradeEffect _effect;
+
+        /// <summary>Stable identifier, unique per upgrade.</summary>
+        public string Id => _id;
+
+        /// <summary>Name on the card.</summary>
+        public string DisplayName => _displayName;
+
+        /// <summary>Effect text on the card.</summary>
+        public string Description => _description;
+
+        /// <summary>Color of the icon.</summary>
+        public Color IconTint => _iconTint;
+
+        /// <summary>How many times it can be picked in one run; 0 means no limit.</summary>
+        public int MaxStacks => _maxStacks;
+
+        /// <summary>What a pick does.</summary>
+        public UpgradeEffect Effect => _effect;
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core.Events;
 using Game.Core.Timing;
 using Game.Gameplay.Scoring;
@@ -11,6 +12,8 @@ namespace Game.Gameplay.Flow
     /// </summary>
     public sealed class RunContext
     {
+        private readonly List<UpgradeInfo> _upgrades = new List<UpgradeInfo>();
+
         /// <summary>Creates the context.</summary>
         public RunContext(ScoreModel score, ITimeScale timeScale)
         {
@@ -36,19 +39,39 @@ namespace Game.Gameplay.Flow
         /// <summary>The player's latest HP. Not part of <see cref="ResetRun"/>: the player reports it, possibly before the run starts.</summary>
         public HealthInfo Health { get; set; }
 
-        /// <summary>Clears score, clock, wave and outcome for a new run.</summary>
+        /// <summary>
+        /// Remembers a picked upgrade for the summary. A repeated pick replaces the entry with the same id,
+        /// because its stack count already includes the earlier picks.
+        /// </summary>
+        public void RecordUpgrade(UpgradeInfo upgrade)
+        {
+            for (int i = 0; i < _upgrades.Count; i++)
+            {
+                if (_upgrades[i].Id == upgrade.Id)
+                {
+                    _upgrades[i] = upgrade;
+                    return;
+                }
+            }
+
+            _upgrades.Add(upgrade);
+        }
+
+        /// <summary>Clears score, clock, wave, upgrades and outcome for a new run.</summary>
         public void ResetRun()
         {
             ElapsedSeconds = 0f;
             Won = false;
             Wave = default;
+            _upgrades.Clear();
             Score.Reset();
         }
 
         /// <summary>Snapshot of the run so far.</summary>
         public RunSummary CreateSummary()
         {
-            return new RunSummary(Score.Score, Score.Kills, ElapsedSeconds, Won, Wave, Health);
+            return new RunSummary(Score.Score, Score.Kills, ElapsedSeconds, Won, Wave, Health,
+                _upgrades.ToArray());
         }
     }
 }

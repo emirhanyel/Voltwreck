@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Game.Core.Events;
 using Game.Editor.Ui;
+using Game.Gameplay.Upgrades;
 using Game.UI.Hud;
 using Game.UI.Popups;
 using Game.UI.Touch;
+using Game.UI.Upgrades;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
@@ -102,6 +105,44 @@ namespace Game.Tests.EditMode.EditorTools
             {
                 Assert.AreEqual(graphic.name == "PauseButton", graphic.raycastTarget, graphic.name);
             }
+        }
+
+        [Test]
+        public void Wiring_Twice_AddsOneUpgradeManager()
+        {
+            UiSceneWiring.Apply(_assets);
+            UiSceneWiring.Apply(_assets);
+
+            Assert.AreEqual(1, Object.FindObjectsByType<UpgradeManager>(FindObjectsSortMode.None).Length);
+        }
+
+        [Test]
+        public void UpgradeSelect_HasThreeCards_AndBlocksTouchesBehindIt()
+        {
+            Transform screen = _canvas.Find("UpgradeSelect");
+            UpgradeCardView[] cards = screen.GetComponentsInChildren<UpgradeCardView>(true);
+
+            Assert.AreEqual(3, cards.Length);
+            Assert.IsTrue(screen.GetComponent<Graphic>().raycastTarget);
+            Assert.IsNotNull(screen.Find("Window/Health").GetComponent<TMP_Text>());
+            foreach (UpgradeCardView card in cards)
+            {
+                Assert.IsTrue(card.GetComponent<Graphic>().raycastTarget, card.name);
+            }
+        }
+
+        [TestCase(1, 3, "OWNED 1 / 3")]
+        [TestCase(2, 0, "OWNED 2")]
+        public void UpgradeCard_ShowsTheUpgrade(int stacks, int maxStacks, string expectedStacks)
+        {
+            UpgradeCardView card = _canvas.GetComponentInChildren<UpgradeCardView>(true);
+
+            card.Show(new UpgradeInfo("id", "Rapid Fire", "+20% fire rate", Color.red, stacks, maxStacks));
+
+            Assert.AreEqual("Rapid Fire", card.transform.Find("Name").GetComponent<TMP_Text>().text);
+            Assert.AreEqual("+20% fire rate", card.transform.Find("Description").GetComponent<TMP_Text>().text);
+            Assert.AreEqual(expectedStacks, card.transform.Find("Stacks").GetComponent<TMP_Text>().text);
+            Assert.AreEqual(Color.red, card.transform.Find("Icon").GetComponent<Graphic>().color);
         }
 
         [TestCase("CHASER", "FF8A8A")]

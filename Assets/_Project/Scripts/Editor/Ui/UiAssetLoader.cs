@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core.Events;
+using Game.Editor.Upgrades;
 using Game.UI.Popups;
 using TMPro;
 using UnityEditor;
@@ -8,8 +9,8 @@ using UnityEngine;
 namespace Game.Editor.Ui
 {
     /// <summary>
-    /// Loads the assets of the UI and creates the ones this tool owns: panel sprites, new channels and the
-    /// score popup prefab. Existing channels are never replaced, because other objects refer to them.
+    /// Loads the assets of the UI and creates the ones this tool owns: panel sprites, new channels,
+    /// upgrades and the score popup prefab. Existing channels and upgrades are never replaced.
     /// </summary>
     internal static class UiAssetLoader
     {
@@ -69,6 +70,11 @@ namespace Game.Editor.Ui
             assets.MenuRequested = GetOrCreateChannel<VoidEventChannelSO>("MenuRequestedChannel");
             assets.ArenaLeftEdgeChanged = GetOrCreateChannel<FloatEventChannelSO>("ArenaLeftEdgeChannel");
             assets.MouseBlockedChanged = GetOrCreateChannel<BoolEventChannelSO>("MouseBlockedChannel");
+            assets.WaveCleared = GetOrCreateChannel<VoidEventChannelSO>("WaveClearedChannel");
+            assets.UpgradeOffered = GetOrCreateChannel<UpgradeOfferedEventChannelSO>("UpgradeOfferedChannel");
+            assets.UpgradeChosen = GetOrCreateChannel<IntEventChannelSO>("UpgradeChosenChannel");
+            assets.UpgradePicked = GetOrCreateChannel<UpgradePickedEventChannelSO>("UpgradePickedChannel");
+            assets.UpgradeSet = UpgradeAssetFactory.GetOrCreateSet();
 
             UiSpriteFactory.CreateAll(assets);
             assets.ScorePopupPrefab = SavePopupPrefab(assets.NumberFont);

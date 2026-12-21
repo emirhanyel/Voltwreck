@@ -18,4 +18,5 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b8a06f6e2d7bda1418f32d2e1ea82d0b, type: 2}
   - {fileID: 11400000, guid: c61032a6f1df3d846a78a10b2c065196, type: 2}
   - {fileID: 11400000, guid: a4df34d47c6271f4480b9cd7fdb4bbcb, type: 2}
-  _intermissionSeconds: 3
+  _clearDelaySeconds: 0.8
+  _intermissionSeconds: 1.5

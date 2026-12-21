@@ -14,7 +14,7 @@ namespace Game.Gameplay.Waves
     /// <remarks>
     /// Wave 1 begins the first time the game is Playing, not on load, so nothing happens behind the main menu.
     /// Ticks with <c>Time.deltaTime</c> (scaled), so it freezes whenever the game flow sets time scale 0
-    /// (Game Over, later pause/upgrade screens). It stops for good when the run ends.
+    /// (Game Over, pause, upgrade pick). It stops for good when the run ends.
     /// Every enemy kill counts as a wave enemy: don't run another spawner (e.g. DebugEnemySpawner) alongside it.
     /// </remarks>
     [DisallowMultipleComponent]
@@ -48,6 +48,8 @@ namespace Game.Gameplay.Waves
         [Header("Raises")]
         [SerializeField] private WaveChangedEventChannelSO _waveChanged;
         [SerializeField] private VoidEventChannelSO _allWavesCleared;
+        [Tooltip("Raised after every wave but the last: time for an upgrade. Optional: without it there are none.")]
+        [SerializeField] private VoidEventChannelSO _waveCleared;
 
         private readonly Dictionary<EnemyDefinitionSO, EnemyPool> _poolsByDefinition =
             new Dictionary<EnemyDefinitionSO, EnemyPool>();
@@ -82,7 +84,8 @@ namespace Game.Gameplay.Waves
             CheckEveryEnemyHasAPool(waves);
 
             int seed = _seed != 0 ? _seed : Environment.TickCount;
-            _scheduler = new WaveScheduler(waves, _waveSet.IntermissionSeconds, seed, this);
+            _scheduler = new WaveScheduler(waves, _waveSet.IntermissionSeconds, seed, this,
+                _waveSet.ClearDelaySeconds);
             _pointRandom = new System.Random(unchecked(seed * 31 + 1)); // independent of the spawn order
             _pointPositions = new Vector2[_spawnPoints.Length];
         }
@@ -95,6 +98,7 @@ namespace Game.Gameplay.Waves
             }
 
             _scheduler.WaveStarted += OnWaveStarted;
+            _scheduler.WaveCleared += OnWaveCleared;
             _scheduler.AllWavesCleared += OnAllWavesCleared;
             _enemyKilled.OnEventRaised += OnEnemyKilled;
             _runEnded.OnEventRaised += OnRunEnded;
@@ -109,6 +113,7 @@ namespace Game.Gameplay.Waves
             }
 
             _scheduler.WaveStarted -= OnWaveStarted;
+            _scheduler.WaveCleared -= OnWaveCleared;
             _scheduler.AllWavesCleared -= OnAllWavesCleared;
             _enemyKilled.OnEventRaised -= OnEnemyKilled;
             _runEnded.OnEventRaised -= OnRunEnded;
@@ -159,6 +164,14 @@ namespace Game.Gameplay.Waves
         private void OnWaveStarted(int index)
         {
             _waveChanged.Raise(new WaveInfo(index + 1, _scheduler.TotalWaves));
+        }
+
+        private void OnWaveCleared(int index)
+        {
+            if (_waveCleared != null)
+            {
+                _waveCleared.Raise();
+            }
         }
 
         private void OnAllWavesCleared()

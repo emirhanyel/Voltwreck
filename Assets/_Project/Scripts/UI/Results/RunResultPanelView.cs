@@ -32,6 +32,8 @@ namespace Game.UI.Results
         [SerializeField] private TMP_Text _timeLabel;
         [Tooltip("HP left on the victory panel, wave reached on the other.")]
         [SerializeField] private TMP_Text _fourthStatLabel;
+        [Tooltip("The upgrades picked in the run, in one line. Optional.")]
+        [SerializeField] private TMP_Text _upgradesLabel;
         [Tooltip("Selected for keyboard and gamepad.")]
         [SerializeField] private Button _mainButton;
         [Tooltip("Optional.")]
@@ -112,6 +114,11 @@ namespace Game.UI.Results
             else
             {
                 _fourthStatLabel.SetText("{0} / {1}", summary.Wave.Number, summary.Wave.Total);
+            }
+
+            if (_upgradesLabel != null)
+            {
+                _upgradesLabel.text = UpgradeListFormat.OneLine(summary.Upgrades); // once per run
             }
 
             if (_subtitleLabel != null)

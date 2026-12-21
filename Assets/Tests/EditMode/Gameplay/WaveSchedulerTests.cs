@@ -343,6 +343,49 @@ namespace Game.Tests.EditMode.Gameplay
         }
 
         [Test]
+        public void WaveCleared_ComesAfterTheClearDelay_BeforeTheIntermission()
+        {
+            const float ClearDelay = 1f;
+            var cleared = new List<int>();
+            var s = new WaveScheduler(new[] { Wave(1), Wave(1) }, Intermission, 1, _spawner, ClearDelay);
+            s.WaveCleared += cleared.Add;
+            s.Begin();
+            ClearCurrentWave(s);
+            Assert.AreEqual(WavePhase.Clearing, s.Phase);
+
+            s.Tick(ClearDelay * 0.9f);
+            CollectionAssert.IsEmpty(cleared);
+
+            s.Tick(ClearDelay * 0.2f);
+            CollectionAssert.AreEqual(new[] { 0 }, cleared);
+            Assert.AreEqual(WavePhase.Intermission, s.Phase);
+
+            // Frozen, as during the upgrade pick: the next wave waits.
+            s.Tick(0f);
+            Assert.AreEqual(0, s.CurrentWaveIndex);
+
+            s.Tick(Intermission);
+            Assert.AreEqual(1, s.CurrentWaveIndex);
+        }
+
+        [Test]
+        public void WaveCleared_IsRaisedForEveryWaveButTheLast()
+        {
+            var cleared = new List<int>();
+            WaveScheduler s = Create(1, Wave(1), Wave(1), Wave(1), Wave(1), Wave(1));
+            s.WaveCleared += cleared.Add;
+            s.Begin();
+            for (int i = 0; i < s.TotalWaves; i++)
+            {
+                ClearCurrentWave(s);
+                s.Tick(Intermission);
+            }
+
+            CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, cleared);
+            Assert.AreEqual(1, _clearedCount);
+        }
+
+        [Test]
         public void ZeroIntermission_StartsNextWaveOnNextTick()
         {
             var s = new WaveScheduler(new[] { Wave(1), Wave(1) }, 0f, 1, _spawner);

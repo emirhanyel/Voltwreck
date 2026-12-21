@@ -14,6 +14,9 @@ namespace Game.Gameplay.Waves
         /// <summary>A wave is running: spawning its queue and/or waiting for its enemies to die.</summary>
         Spawning,
 
+        /// <summary>A wave was just cleared; a short moment before <see cref="WaveScheduler.WaveCleared"/>.</summary>
+        Clearing,
+
         /// <summary>The pause between a cleared wave and the next.</summary>
         Intermission,
 
@@ -28,7 +31,8 @@ namespace Game.Gameplay.Waves
     /// its enemies are dead (reported with <see cref="NotifyEnemyDied"/>).
     /// </summary>
     /// <remarks>
-    /// Flow: Begin -> wave 1 (Spawning) -> cleared -> Intermission -> wave 2 ... -> last wave cleared -> Finished.
+    /// Flow: Begin -> wave 1 (Spawning) -> cleared -> Clearing -> Intermission -> wave 2 ...
+    /// -> last wave cleared -> Finished.
     /// Wave completion is only checked in Tick, never inside NotifyEnemyDied, so state changes happen at
     /// one predictable point in the frame. At most one enemy spawns per Tick.
     /// Allocates only when a wave's queue grows past its largest size so far.
@@ -37,10 +41,12 @@ namespace Game.Gameplay.Waves
     {
         private readonly WaveSpec[] _waves;
         private readonly float _intermissionSeconds;
+        private readonly float _clearDelaySeconds;
         private readonly IWaveSpawnHandler _handler;
         private readonly Random _random;
         private readonly List<EnemyDefinitionSO> _queue = new List<EnemyDefinitionSO>();
         private readonly Countdown _spawnTimer = new Countdown();
+        private readonly Countdown _clearTimer = new Countdown();
         private readonly Countdown _intermissionTimer = new Countdown();
 
         private int _queueHead;
@@ -50,9 +56,12 @@ namespace Game.Gameplay.Waves
         /// <param name="intermissionSeconds">Pause between a cleared wave and the next. Negative counts as 0.</param>
         /// <param name="seed">Seed of the spawn order: the same seed and waves give the same order.</param>
         /// <param name="handler">Performs the spawns.</param>
+        /// <param name="clearDelaySeconds">Time between a wave's last kill and <see cref="WaveCleared"/>; the
+        /// intermission starts after it. Not used after the last wave. Zero or negative means no delay.</param>
         /// <exception cref="ArgumentNullException">waves, one of its items, or handler is null.</exception>
         /// <exception cref="ArgumentException">waves is empty.</exception>
-        public WaveScheduler(IReadOnlyList<WaveSpec> waves, float intermissionSeconds, int seed, IWaveSpawnHandler handler)
+        public WaveScheduler(IReadOnlyList<WaveSpec> waves, float intermissionSeconds, int seed, IWaveSpawnHandler handler,
+            float clearDelaySeconds = 0f)
         {
             if (waves == null)
             {
@@ -72,12 +81,19 @@ namespace Game.Gameplay.Waves
 
             _handler = handler ?? throw new ArgumentNullException(nameof(handler));
             _intermissionSeconds = intermissionSeconds > 0f ? intermissionSeconds : 0f;
+            _clearDelaySeconds = clearDelaySeconds > 0f ? clearDelaySeconds : 0f;
             _random = new Random(seed);
             CurrentWaveIndex = -1;
         }
 
         /// <summary>Raised when a wave starts, with its 0-based index.</summary>
         public event Action<int> WaveStarted;
+
+        /// <summary>
+        /// Raised when the intermission after a cleared wave starts, with the wave's 0-based index. Not raised for
+        /// the last wave. Freezing time in a listener holds the next wave back (e.g. for the upgrade pick).
+        /// </summary>
+        public event Action<int> WaveCleared;
 
         /// <summary>Raised once, on the Tick after the last wave's last enemy died.</summary>
         public event Action AllWavesCleared;
@@ -119,6 +135,13 @@ namespace Game.Gameplay.Waves
             {
                 case WavePhase.Spawning:
                     TickSpawning(deltaTime);
+                    break;
+                case WavePhase.Clearing:
+                    if (_clearTimer.Tick(deltaTime))
+                    {
+                        StartIntermission();
+                    }
+
                     break;
                 case WavePhase.Intermission:
                     if (_intermissionTimer.Tick(deltaTime))
@@ -198,8 +221,21 @@ namespace Game.Gameplay.Waves
                 return;
             }
 
+            if (_clearDelaySeconds > 0f)
+            {
+                Phase = WavePhase.Clearing;
+                _clearTimer.Start(_clearDelaySeconds);
+                return;
+            }
+
+            StartIntermission();
+        }
+
+        private void StartIntermission()
+        {
             Phase = WavePhase.Intermission;
             _intermissionTimer.Start(_intermissionSeconds);
+            WaveCleared?.Invoke(CurrentWaveIndex);
         }
 
         // Expands entries into one item per enemy, then shuffles (Fisher-Yates) so types interleave.

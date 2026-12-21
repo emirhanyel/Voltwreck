@@ -9,10 +9,16 @@ namespace Game.Gameplay.Waves
         [Tooltip("Played in order. Clearing the last one wins the run.")]
         [SerializeField] private WaveDefinitionSO[] _waves = new WaveDefinitionSO[0];
 
-        [Tooltip("Seconds between clearing a wave and starting the next.")]
+        [Tooltip("Seconds between a wave's last kill and the upgrade pick, so the last explosion is seen.")]
+        [SerializeField, Min(0f)] private float _clearDelaySeconds = 0.8f;
+
+        [Tooltip("Seconds between the upgrade pick and the next wave.")]
         [SerializeField, Min(0f)] private float _intermissionSeconds = 3f;
 
-        /// <summary>Seconds between clearing a wave and starting the next.</summary>
+        /// <summary>Seconds between a wave's last kill and the upgrade pick.</summary>
+        public float ClearDelaySeconds => _clearDelaySeconds;
+
+        /// <summary>Seconds between the upgrade pick and the next wave.</summary>
         public float IntermissionSeconds => _intermissionSeconds;
 
         /// <summary>

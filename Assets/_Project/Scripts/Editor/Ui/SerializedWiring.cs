@@ -42,6 +42,18 @@ namespace Game.Editor.Ui
             Edit(target, field, property => property.boolValue = value);
         }
 
+        /// <summary>Sets a whole number, or an enum by its number.</summary>
+        public static void Set(Object target, string field, int value)
+        {
+            Edit(target, field, property => property.intValue = value);
+        }
+
+        /// <summary>Sets a decimal number.</summary>
+        public static void Set(Object target, string field, float value)
+        {
+            Edit(target, field, property => property.floatValue = value);
+        }
+
         /// <summary>Sets a string.</summary>
         public static void Set(Object target, string field, string value)
         {

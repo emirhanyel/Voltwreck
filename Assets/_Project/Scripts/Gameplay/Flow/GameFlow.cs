@@ -14,9 +14,10 @@ namespace Game.Gameplay.Flow
     /// Current flow:
     /// StartRun -> Menu --play--> Playing, or straight to Playing (retry);
     /// Playing &lt;--pause / resume--&gt; Paused;
-    /// Playing or Paused --player died / all waves cleared--> GameOver (lost / won).
-    /// Menu and GameOver ignore pause and resume. Going back to the menu reloads the scene (see GameManager).
-    /// To add a state (e.g. UpgradeSelect): write an <see cref="IState"/> class,
+    /// Playing --upgrades offered--> UpgradeSelect --upgrade picked--> Playing;
+    /// Playing, Paused or UpgradeSelect --player died / all waves cleared--> GameOver (lost / won).
+    /// Menu, UpgradeSelect and GameOver ignore pause and resume. Going back to the menu reloads the scene (see GameManager).
+    /// To add a state: write an <see cref="IState"/> class,
     /// create it in the constructor, add a <see cref="GamePhase"/> for it, and add a method here that checks
     /// the current state and changes it.
     /// </remarks>
@@ -27,7 +28,9 @@ namespace Game.Gameplay.Flow
         private readonly MenuState _menu;
         private readonly PlayingState _playing;
         private readonly PausedState _paused;
+        private readonly UpgradeSelectState _upgradeSelect;
         private readonly GameOverState _gameOver;
+        private bool _isUpgradeWaiting; // offered in the same frame as a pause
 
         /// <summary>Raised once per run when it ends, with its results.</summary>
         public event Action<RunSummary> RunEnded;
@@ -48,6 +51,7 @@ namespace Game.Gameplay.Flow
             _menu = new MenuState(_context);
             _playing = new PlayingState(_context);
             _paused = new PausedState(_context);
+            _upgradeSelect = new UpgradeSelectState(_context);
             _gameOver = new GameOverState(_context, OnRunEnded);
             _machine.StateChanged += OnStateChanged;
         }
@@ -67,8 +71,13 @@ namespace Game.Gameplay.Flow
         /// <summary>True while the run is on hold; see <see cref="PauseReason"/>.</summary>
         public bool IsPaused => _machine.CurrentState == _paused;
 
+        /// <summary>True while the player picks an upgrade between waves.</summary>
+        public bool IsSelectingUpgrade => _machine.CurrentState == _upgradeSelect;
+
         /// <summary>Why the run is paused, or <see cref="Core.Events.PauseReason.None"/> when it is not.</summary>
         public PauseReason PauseReason { get; private set; }
+
+        private bool IsRunInProgress => IsPlaying || IsPaused || IsSelectingUpgrade;
 
         /// <summary>True after the run ended (won or lost), until shutdown.</summary>
         public bool IsGameOver => _machine.CurrentState == _gameOver;
@@ -84,6 +93,7 @@ namespace Game.Gameplay.Flow
         public void StartRun(bool openMenu = false)
         {
             _context.ResetRun();
+            _isUpgradeWaiting = false;
             ChangeTo(openMenu ? _menu : (IState)_playing);
         }
 
@@ -139,8 +149,8 @@ namespace Game.Gameplay.Flow
         }
 
         /// <summary>
-        /// Playing -> Paused. Ignored in any other state: before the run, in Menu or GameOver, and when already
-        /// paused (the first reason is kept).
+        /// Playing -> Paused. Ignored in any other state: before the run, in Menu, UpgradeSelect or GameOver, and
+        /// when already paused (the first reason is kept).
         /// </summary>
         /// <param name="reason">Why the run pauses. <see cref="Core.Events.PauseReason.None"/> is ignored.</param>
         public void Pause(PauseReason reason)
@@ -151,34 +161,65 @@ namespace Game.Gameplay.Flow
             }
         }
 
-        /// <summary>Paused -> Playing, keeping the run (score, clock, waves). Ignored in any other state.</summary>
+        /// <summary>
+        /// Paused -> Playing, keeping the run (score, clock, waves), or UpgradeSelect if upgrades were offered
+        /// while paused. Ignored in any other state.
+        /// </summary>
         public void Resume()
         {
             if (IsPaused)
             {
+                IState next = _isUpgradeWaiting ? _upgradeSelect : (IState)_playing;
+                _isUpgradeWaiting = false;
+                ChangeTo(next);
+            }
+        }
+
+        /// <summary>
+        /// Playing -> UpgradeSelect. While Paused it waits for <see cref="Resume"/>: the frame in which the
+        /// player pauses still runs to its end, and a wave can be cleared in it. Ignored in any other state.
+        /// </summary>
+        public void HandleUpgradesOffered()
+        {
+            if (IsPlaying)
+            {
+                ChangeTo(_upgradeSelect);
+            }
+            else if (IsPaused)
+            {
+                _isUpgradeWaiting = true;
+            }
+        }
+
+        /// <summary>UpgradeSelect -> Playing, and keeps the pick for the run's summary. Ignored in any other state.</summary>
+        public void HandleUpgradePicked(UpgradeInfo upgrade)
+        {
+            if (IsSelectingUpgrade)
+            {
+                _context.RecordUpgrade(upgrade);
                 ChangeTo(_playing);
             }
         }
 
         /// <summary>
-        /// Playing or Paused -> GameOver. Ignored in any other state (e.g. a second death event).
-        /// Paused is accepted so a death arriving in the same frame as a pause is never lost.
+        /// Playing, Paused or UpgradeSelect -> GameOver. Ignored in any other state (e.g. a second death event).
+        /// The frozen states are accepted so a death arriving in the same frame as the freeze is never lost.
         /// </summary>
         public void HandlePlayerDied()
         {
-            if (IsPlaying || IsPaused)
+            if (IsRunInProgress)
             {
                 ChangeTo(_gameOver);
             }
         }
 
         /// <summary>
-        /// Playing or Paused -> GameOver as a win. Ignored in any other state, so whichever of death or win
+        /// Playing, Paused or UpgradeSelect -> GameOver as a win. Ignored in any other state, so whichever of death or win
         /// arrives first decides the outcome.
         /// </summary>
         public void HandleAllWavesCleared()
         {
-            if (IsPlaying || IsPaused)
+            if (IsRunInProgress)
             {
                 _context.Won = true;
                 ChangeTo(_gameOver);
@@ -230,6 +271,11 @@ namespace Game.Gameplay.Flow
             if (state == _playing)
             {
                 return GamePhase.Playing;
+            }
+
+            if (state == _upgradeSelect)
+            {
+                return GamePhase.UpgradeSelect;
             }
 
             return state == _paused ? GamePhase.Paused : GamePhase.GameOver;

@@ -38,6 +38,7 @@ namespace Game.Tests.EditMode.Gameplay
             Assert.That(stats.Weapon.ProjectileSpeed.Value, Is.EqualTo(_config.ProjectileSpeed).Within(Tolerance));
             Assert.That(stats.Weapon.ProjectileLifetime.Value, Is.EqualTo(_config.ProjectileLifetime).Within(Tolerance));
             Assert.That(stats.Weapon.Damage.Value, Is.EqualTo(_config.Damage).Within(Tolerance));
+            Assert.That(stats.Weapon.MultishotSpread, Is.EqualTo(_config.MultishotSpread).Within(Tolerance));
         }
 
         [Test]

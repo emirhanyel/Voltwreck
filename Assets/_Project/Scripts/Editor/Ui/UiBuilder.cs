@@ -4,6 +4,7 @@ using Game.UI.Menu;
 using Game.UI.Pause;
 using Game.UI.Popups;
 using Game.UI.Results;
+using Game.UI.Upgrades;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,13 +13,14 @@ using static Game.Editor.Ui.UiElements;
 namespace Game.Editor.Ui
 {
     /// <summary>
-    /// Builds the UI hierarchy: HUD, pause overlay, result panels and main menu, with every reference set.
+    /// Builds the UI hierarchy: HUD, upgrade screen, pause overlay, result panels and main menu, with every reference set.
     /// Positions are canvas units of the 1920 x 1080 reference. A 20:9 phone shows about 2150 x 965 of them,
     /// so everything fits in 900 units of height.
     /// </summary>
     public static class UiBuilder
     {
         private const int SegmentCount = 10;
+        private const int UpgradeCardCount = 3;
         private const float Margin = 30f;
         private const int PopupSortingOrder = 20; // above the player, enemies and effects
 
@@ -49,6 +51,7 @@ namespace Game.Editor.Ui
             touchControls.SetAsFirstSibling();
             var elements = new UiElements(assets);
             BuildHud(canvas, elements, assets);
+            BuildUpgradeSelect(canvas, elements, assets);
             BuildPauseOverlay(canvas, elements, assets);
             BuildResultPanel(canvas, elements, assets, isVictory: false);
             BuildResultPanel(canvas, elements, assets, isVictory: true);
@@ -205,6 +208,102 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(view, "_waveLabel", wave);
         }
 
+        // ---- Upgrades ----
+
+        private static void BuildUpgradeSelect(Transform canvas, UiElements elements, UiAssets assets)
+        {
+            const float TitleHeight = 100f;
+            const float HealthTop = 112f;
+            const float HealthHeight = 52f;
+            const float CardsTop = 200f;
+            const float Gap = 36f;
+            var cardSize = new Vector2(480f, 440f);
+            float width = cardSize.x * UpgradeCardCount + Gap * (UpgradeCardCount - 1);
+
+            RectTransform root = NewRect(canvas, "UpgradeSelect", typeof(CanvasGroup));
+            AddBackdrop(root, UiTheme.MenuDim);
+            RectTransform window = Pin(NewRect(root, "Window"), Center, Vector2.zero,
+                new Vector2(width, CardsTop + cardSize.y));
+
+            TMP_Text title = NewText(window, "Title", "CHOOSE AN UPGRADE", assets.TitleFont, UiTheme.TitleSize,
+                UiTheme.Orange, TextAlignmentOptions.Center);
+            Row(title.rectTransform, 0f, TitleHeight);
+            TMP_Text health = NewText(window, "Health", "HP 100 / 100", assets.NumberFont, UiTheme.NumberSize,
+                UiTheme.Text, TextAlignmentOptions.Center);
+            Row(health.rectTransform, HealthTop, HealthHeight);
+
+            // A layout group, so fewer than three cards stay centered.
+            RectTransform row = Row(NewRect(window, "Cards", typeof(HorizontalLayoutGroup)), CardsTop, cardSize.y);
+            var layout = row.GetComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = Gap;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+
+            var cards = new Object[UpgradeCardCount];
+            for (int i = 0; i < UpgradeCardCount; i++)
+            {
+                cards[i] = BuildUpgradeCard(row, elements, assets, $"Card_{i + 1}", cardSize);
+            }
+
+            var view = root.gameObject.AddComponent<UpgradeSelectView>();
+            SerializedWiring.Set(view, "_upgradeOffered", assets.UpgradeOffered);
+            SerializedWiring.Set(view, "_phaseChanged", assets.PhaseChanged);
+            SerializedWiring.Set(view, "_upgradeChosen", assets.UpgradeChosen);
+            SerializedWiring.Set(view, "_window", window);
+            SerializedWiring.Set(view, "_healthLabel", health);
+            SerializedWiring.Set(view, "_cards", cards);
+        }
+
+        private static UpgradeCardView BuildUpgradeCard(Transform row, UiElements elements, UiAssets assets,
+            string name, Vector2 size)
+        {
+            const float Padding = 32f;
+            const float IconSize = 88f;
+
+            RectTransform card = elements.NewPanel(row, name, UiTheme.Cyan);
+            Pin(card, Center, Vector2.zero, size);
+            card.GetComponent<Image>().raycastTarget = true; // the whole card is the button
+
+            Image icon = NewImage(card, "Icon", assets.PipReached, UiTheme.Cyan);
+            Pin(icon.rectTransform, TopCenter, new Vector2(0f, -44f), Vector2.one * IconSize);
+            TMP_Text title = NewText(card, "Name", "UPGRADE", assets.HeadingFont, UiTheme.ButtonTextSize, UiTheme.Text,
+                TextAlignmentOptions.Center);
+            title.fontStyle = FontStyles.UpperCase;
+            Row(title.rectTransform, 158f, 50f, Padding, Padding);
+            TMP_Text description = NewText(card, "Description", "Effect", assets.BodyFont, UiTheme.NumberSize,
+                UiTheme.MutedLight, TextAlignmentOptions.Center);
+            description.textWrappingMode = TextWrappingModes.Normal;
+            Row(description.rectTransform, 222f, 110f, Padding, Padding);
+            TMP_Text stacks = NewText(card, "Stacks", "OWNED 0 / 3", assets.HeadingFont, UiTheme.LabelSize, UiTheme.Muted,
+                TextAlignmentOptions.Center);
+            Row(stacks.rectTransform, 366f, 40f, Padding, Padding);
+
+            // The border shows the state, because tinting the dark panel would hardly be visible. Its own color is
+            // the upgrade's, and the button multiplies it.
+            var border = card.Find("Border").GetComponent<Image>();
+            var button = card.gameObject.AddComponent<Button>();
+            button.targetGraphic = border;
+            ColorBlock colors = button.colors;
+            colors.normalColor = new Color(1f, 1f, 1f, UiTheme.BorderAlpha);
+            colors.disabledColor = colors.normalColor; // disabled only while the screen slides in
+            colors.highlightedColor = Color.white;
+            colors.selectedColor = Color.white;
+            colors.pressedColor = new Color(0.7f, 0.7f, 0.7f);
+            button.colors = colors;
+
+            var view = card.gameObject.AddComponent<UpgradeCardView>();
+            SerializedWiring.Set(view, "_button", button);
+            SerializedWiring.Set(view, "_icon", icon);
+            SerializedWiring.Set(view, "_border", border);
+            SerializedWiring.Set(view, "_nameLabel", title);
+            SerializedWiring.Set(view, "_descriptionLabel", description);
+            SerializedWiring.Set(view, "_stacksLabel", stacks);
+            return view;
+        }
+
         // ---- Pause ----
 
         private static void BuildPauseOverlay(Transform canvas, UiElements elements, UiAssets assets)
@@ -242,6 +341,7 @@ namespace Game.Editor.Ui
         {
             const float Padding = 50f;
             const float GridHeight = 280f;
+            const float UpgradesHeight = 40f;
             const float ButtonHeight = 120f;
             const float Gap = 20f;
             const float Width = 900f;
@@ -278,7 +378,12 @@ namespace Game.Editor.Ui
             TMP_Text fourth = isVictory
                 ? BuildStat(grid, assets, "HealthLeft", "HP LEFT", 1, 0)
                 : BuildStat(grid, assets, "Wave", "WAVE", 1, 0);
-            top += GridHeight + Gap;
+            top += GridHeight + Gap * 0.5f;
+
+            TMP_Text upgrades = NewText(window, "Upgrades", string.Empty, assets.BodyFont, UiTheme.BodySize,
+                UiTheme.MutedLight, TextAlignmentOptions.Center);
+            Row(upgrades.rectTransform, top, UpgradesHeight, Padding, Padding);
+            top += UpgradesHeight + Gap * 0.5f;
 
             RectTransform buttons = Row(NewRect(window, "Buttons"), top, ButtonHeight, Padding, Padding);
             Button main = elements.NewButton(buttons, isVictory ? "PlayAgainButton" : "RetryButton",
@@ -297,6 +402,7 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(view, "_killsLabel", kills);
             SerializedWiring.Set(view, "_timeLabel", time);
             SerializedWiring.Set(view, "_fourthStatLabel", fourth);
+            SerializedWiring.Set(view, "_upgradesLabel", upgrades);
             SerializedWiring.Set(view, "_mainButton", main);
             if (subtitle != null)
             {

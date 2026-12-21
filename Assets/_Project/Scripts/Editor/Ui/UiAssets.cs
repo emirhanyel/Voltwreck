@@ -1,4 +1,5 @@
 using Game.Core.Events;
+using Game.Gameplay.Upgrades;
 using Game.UI.Popups;
 using TMPro;
 using UnityEngine;
@@ -40,6 +41,14 @@ namespace Game.Editor.Ui
         public EnemyKilledEventChannelSO EnemyKilled { get; set; }
         public FloatEventChannelSO ArenaLeftEdgeChanged { get; set; }
         public BoolEventChannelSO MouseBlockedChanged { get; set; }
+
+        public VoidEventChannelSO WaveCleared { get; set; }
+        public UpgradeOfferedEventChannelSO UpgradeOffered { get; set; }
+        public IntEventChannelSO UpgradeChosen { get; set; }
+        public UpgradePickedEventChannelSO UpgradePicked { get; set; }
+
+        // Data
+        public UpgradeSetSO UpgradeSet { get; set; }
 
         // Prefabs
         public ScorePopup ScorePopupPrefab { get; set; }

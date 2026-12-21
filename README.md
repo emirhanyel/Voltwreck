@@ -10,11 +10,12 @@ My main goal with this project is to build a complete game from scratch while im
 
 - Survive five waves of increasingly difficult enemy robots.
 - Three enemy types: **Chaser** rushes at you, **Gunner** keeps its distance and fires telegraphed shots, **Charger** winds up and dashes.
+- Pick 1 of 3 random upgrades after waves 1-4. There are 8 stackable upgrades: fire rate, damage, max HP, speed, multishot, piercing, healing and HP per kill.
 - Game feel: hit-stop, screen shake, hit sparks, explosions, scorch marks and muzzle flash.
 
-**Controls:** Move: drag anywhere on the left side of the screen (up to the arena edge). Aim and fire: drag on the right side. Pause: the button in the top-right corner, or the Back button.
+**Controls:** Move: drag anywhere on the left side of the screen (up to the arena edge). Aim and fire: drag on the right side. Pause: the button in the top-right corner, or the Back button. On desktop: WASD to move, mouse to aim, hold left click to fire, Esc to pause.
 
-**Planned:** an upgrade choice after each wave, combinable builds, and a boss in the fifth wave.
+**Planned:** a two-phase boss in the fifth wave, sound and music, and saved high scores.
 
 ## Tech Stack
 
@@ -31,8 +32,8 @@ I split the project into separate assemblies to keep the codebase organized and 
 | Module | Responsibility |
 | --- | --- |
 | Game.Core | Shared systems, stats and events |
-| Game.Gameplay | Combat, enemies, waves and camera |
-| Game.UI | Main menu, HUD, touch controls, pause and result screens |
+| Game.Gameplay | Combat, enemies, waves, upgrades and camera |
+| Game.UI | Main menu, HUD, touch controls, upgrade screen, pause and result screens |
 | Game.Services | Platform-specific integrations |
 | Game.Bootstrap | Game initialization and dependencies |
 
@@ -42,7 +43,7 @@ All game scripts are located under `Assets/_Project/Scripts`.
 
 ### Stat System
 
-A modifier-based stat system, built for the planned upgrades. Stat values are cached and recalculated only when a modifier changes.
+A modifier-based stat system, used by the upgrades; percentage bonuses add up instead of compounding. Stat values are cached and recalculated only when a modifier changes.
 
 ### Event System
 
@@ -74,7 +75,7 @@ For Android, switch platform to Android and run **Voltwreck > Apply Android Sett
 
 ## Testing
 
-I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (400+ tests).
+I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (550+ tests).
 
 To run the tests, set the `UNITY_PATH` environment variable and execute the appropriate command.
 
@@ -95,7 +96,7 @@ powershell -ExecutionPolicy Bypass -File ./tools/run-tests.ps1 editmode
 | Platform | Status |
 |----------|--------|
 | WebGL | [Play on itch.io](https://yelapps.itch.io/voltwreck) |
-| Android | Closed test in preparation |
+| Android | In closed testing on Google Play |
 | iOS | Planned |
 
 ## Development

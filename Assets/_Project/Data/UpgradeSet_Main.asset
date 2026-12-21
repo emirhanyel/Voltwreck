@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34d54b50c1efd044ab1edc91b0359dbf, type: 3}
+  m_Name: UpgradeSet_Main
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Upgrades.UpgradeSetSO
+  _upgrades:
+  - {fileID: 11400000, guid: 1488c7067e43e6d468d9257c270d27d7, type: 2}
+  - {fileID: 11400000, guid: 64f88a1b633efc04e97d48e54ae40f7e, type: 2}
+  - {fileID: 11400000, guid: 954c918b5edc1cc4e96d0a862db593e7, type: 2}
+  - {fileID: 11400000, guid: c114954a06617a24191b9d60dcbb6314, type: 2}
+  - {fileID: 11400000, guid: 2e00ad5672d86774f81c4af66bcc832a, type: 2}
+  - {fileID: 11400000, guid: 18fbf4fc2f9a90c40a94740c5d0c3856, type: 2}
+  - {fileID: 11400000, guid: 594410249bd988c4885b931e91eefdb6, type: 2}
+  - {fileID: 11400000, guid: cf99ec0d2b2fcde4c81c0435d968b1ef, type: 2}
+  _offerSize: 3

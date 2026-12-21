@@ -1,0 +1,116 @@
+using Game.Core.Stats;
+using Game.Editor.Ui;
+using Game.Gameplay.Upgrades;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.Editor.Upgrades
+{
+    /// <summary>
+    /// Creates the upgrade assets with their starting values. Assets that already exist are never touched, so
+    /// balancing them in the Inspector is safe.
+    /// </summary>
+    internal static class UpgradeAssetFactory
+    {
+        private const string DataFolder = "Assets/_Project/Data";
+        private const string FolderName = "Upgrades";
+        private const string Folder = DataFolder + "/" + FolderName;
+        private const string SetPath = DataFolder + "/UpgradeSet_Main.asset";
+        private const int Unlimited = 0;
+
+        /// <summary>Loads the upgrade set. If there is none, creates it together with its missing upgrades.</summary>
+        public static UpgradeSetSO GetOrCreateSet()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<UpgradeSetSO>(SetPath);
+            if (set != null)
+            {
+                return set;
+            }
+
+            if (!AssetDatabase.IsValidFolder(Folder))
+            {
+                AssetDatabase.CreateFolder(DataFolder, FolderName);
+            }
+
+            UpgradeDefinitionSO[] upgrades = CreateDefinitions();
+            for (int i = 0; i < upgrades.Length; i++)
+            {
+                upgrades[i] = KeepExistingOrSave(upgrades[i]);
+            }
+
+            set = ScriptableObject.CreateInstance<UpgradeSetSO>();
+            SerializedWiring.Set(set, "_upgrades", upgrades);
+            AssetDatabase.CreateAsset(set, SetPath);
+            return set;
+        }
+
+        /// <summary>The 8 upgrades with their starting values, in memory only.</summary>
+        public static UpgradeDefinitionSO[] CreateDefinitions()
+        {
+            return new[]
+            {
+                CreateModifier("RapidFire", "Rapid Fire", "+20% fire rate", UiTheme.Orange, 3,
+                    UpgradeStat.FireRate, StatModifierType.PercentAdd, 0.2f),
+                CreateModifier("HeavyRounds", "Heavy Rounds", "+50% damage", UiTheme.Red, 2,
+                    UpgradeStat.Damage, StatModifierType.PercentAdd, 0.5f),
+
+                // The heal comes with the maximum: HealthModel adds an increase to the current HP too.
+                CreateModifier("ArmorPlating", "Armor Plating", "+25 max HP and heal 25", UiTheme.Cyan, 3,
+                    UpgradeStat.MaxHealth, StatModifierType.Flat, 25f),
+                CreateModifier("QuickBoots", "Quick Boots", "+12% move speed", UiTheme.Gunner, 3,
+                    UpgradeStat.MoveSpeed, StatModifierType.PercentAdd, 0.12f),
+                CreateModifier("Multishot", "Multishot", "+1 projectile per shot", UiTheme.Charger, 2,
+                    UpgradeStat.ProjectileCount, StatModifierType.Flat, 1f),
+                CreateModifier("PiercingRounds", "Piercing Rounds", "Bullets pierce 1 more enemy", UiTheme.Text, 2,
+                    UpgradeStat.Pierce, StatModifierType.Flat, 1f),
+                CreateHeal("RepairKit", "Repair Kit", "Heal 40 HP", UiTheme.Green, Unlimited, 40f),
+                CreateModifier("Scavenger", "Scavenger", "+2 HP per kill", UiTheme.Chaser, 2,
+                    UpgradeStat.HealthPerKill, StatModifierType.Flat, 2f),
+            };
+        }
+
+        private static UpgradeDefinitionSO CreateModifier(string id, string name, string description, Color tint,
+            int maxStacks, UpgradeStat stat, StatModifierType type, float amount)
+        {
+            UpgradeDefinitionSO upgrade = Create(id, name, description, tint, maxStacks, UpgradeEffectKind.StatModifier, amount);
+            SerializedWiring.Set(upgrade, "_effect._stat", (int)stat);
+            SerializedWiring.Set(upgrade, "_effect._modifierType", (int)type);
+            return upgrade;
+        }
+
+        private static UpgradeDefinitionSO CreateHeal(string id, string name, string description, Color tint,
+            int maxStacks, float amount)
+        {
+            return Create(id, name, description, tint, maxStacks, UpgradeEffectKind.Heal, amount);
+        }
+
+        private static UpgradeDefinitionSO Create(string id, string name, string description, Color tint,
+            int maxStacks, UpgradeEffectKind kind, float amount)
+        {
+            var upgrade = ScriptableObject.CreateInstance<UpgradeDefinitionSO>();
+            upgrade.name = "Upgrade_" + id;
+            SerializedWiring.Set(upgrade, "_id", id);
+            SerializedWiring.Set(upgrade, "_displayName", name);
+            SerializedWiring.Set(upgrade, "_description", description);
+            SerializedWiring.Set(upgrade, "_iconTint", tint);
+            SerializedWiring.Set(upgrade, "_maxStacks", maxStacks);
+            SerializedWiring.Set(upgrade, "_effect._kind", (int)kind);
+            SerializedWiring.Set(upgrade, "_effect._amount", amount);
+            return upgrade;
+        }
+
+        private static UpgradeDefinitionSO KeepExistingOrSave(UpgradeDefinitionSO upgrade)
+        {
+            string path = $"{Folder}/{upgrade.name}.asset";
+            var existing = AssetDatabase.LoadAssetAtPath<UpgradeDefinitionSO>(path);
+            if (existing != null)
+            {
+                Object.DestroyImmediate(upgrade);
+                return existing;
+            }
+
+            AssetDatabase.CreateAsset(upgrade, path);
+            return upgrade;
+        }
+    }
+}

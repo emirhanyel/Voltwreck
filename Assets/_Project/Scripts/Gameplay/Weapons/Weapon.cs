@@ -18,7 +18,7 @@ namespace Game.Gameplay.Weapons
         private readonly FireCooldown _cooldown = new FireCooldown();
         private WeaponStats _stats;
 
-        /// <summary>Raised once per shot, e.g. for the muzzle flash.</summary>
+        /// <summary>Raised once per shot, however many projectiles it has, e.g. for the muzzle flash.</summary>
         public event Action Fired;
 
         public void Initialize(WeaponStats stats)
@@ -44,13 +44,20 @@ namespace Game.Gameplay.Weapons
 
         private void Fire()
         {
-            Projectile projectile = _pool.Get();
-            projectile.Launch(
-                _muzzle.position,
-                _muzzle.right,
-                _stats.ProjectileSpeed.Value,
-                _stats.ProjectileLifetime.Value,
-                _stats.Damage.Value);
+            int count = Mathf.Max(1, Mathf.RoundToInt(_stats.ProjectileCount.Value));
+            int pierce = Mathf.RoundToInt(_stats.Pierce.Value);
+            for (int i = 0; i < count; i++)
+            {
+                Projectile projectile = _pool.Get();
+                projectile.Launch(
+                    _muzzle.position,
+                    SpreadPattern.Direction(_muzzle.right, i, count, _stats.MultishotSpread),
+                    _stats.ProjectileSpeed.Value,
+                    _stats.ProjectileLifetime.Value,
+                    _stats.Damage.Value,
+                    pierce);
+            }
+
             Fired?.Invoke();
         }
     }

@@ -30,6 +30,9 @@ namespace Game.Gameplay.Player
         [Tooltip("Damage dealt per projectile hit.")]
         [SerializeField, Min(0f)] private float _damage = 10f;
 
+        [Tooltip("Degrees between neighbouring projectiles once Multishot adds more than one.")]
+        [SerializeField, Range(0f, 45f)] private float _multishotSpread = 6f;
+
         [Header("Aim")]
         [Tooltip("Aim / move stick magnitude (0..1) below which a stick counts as idle.")]
         [SerializeField, Range(0f, 1f)] private float _aimDeadzone = 0.2f;
@@ -43,6 +46,7 @@ namespace Game.Gameplay.Player
         public float ProjectileSpeed => _projectileSpeed;
         public float ProjectileLifetime => _projectileLifetime;
         public float Damage => _damage;
+        public float MultishotSpread => _multishotSpread;
         public float AimDeadzone => _aimDeadzone;
         public float AutoFireThreshold => _autoFireThreshold;
     }

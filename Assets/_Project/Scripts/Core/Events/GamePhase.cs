@@ -17,5 +17,8 @@ namespace Game.Core.Events
 
         /// <summary>The run ended, lost or won; see <see cref="RunSummary"/>.</summary>
         GameOver = 4,
+
+        /// <summary>Between waves: the run is frozen while the player picks an upgrade.</summary>
+        UpgradeSelect = 5,
     }
 }

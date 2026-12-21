@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a7a22515236d5843a7f3c56e00f808c, type: 3}
+  m_Name: Upgrade_ArmorPlating
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Upgrades.UpgradeDefinitionSO
+  _id: ArmorPlating
+  _displayName: Armor Plating
+  _description: +25 max HP and heal 25
+  _iconTint: {r: 0.41960785, g: 0.8901961, b: 1, a: 1}
+  _maxStacks: 3
+  _effect:
+    _kind: 0
+    _stat: 2
+    _modifierType: 0
+    _amount: 25

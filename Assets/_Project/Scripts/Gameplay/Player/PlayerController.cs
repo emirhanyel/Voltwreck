@@ -27,8 +27,14 @@ namespace Game.Gameplay.Player
         [Tooltip("Raised with the player's (current, max) HP at start and on every change, for the HUD.")]
         [SerializeField] private HealthChangedEventChannelSO _healthChanged;
 
-        /// <summary>Runtime stats. Upgrades will add modifiers here.</summary>
+        [Tooltip("Raised on every kill, for upgrades that heal per kill. Optional: without it they do nothing.")]
+        [SerializeField] private EnemyKilledEventChannelSO _enemyKilled;
+
+        /// <summary>Runtime stats; upgrades add modifiers here. Null before Awake.</summary>
         public PlayerStats Stats { get; private set; }
+
+        /// <summary>The player's HP. Null before Awake.</summary>
+        public HealthModel HealthModel => _health != null ? _health.Model : null;
 
         private void Awake()
         {
@@ -46,6 +52,22 @@ namespace Game.Gameplay.Player
             _health.Initialize(Stats.MaxHealth);
             _health.Died += OnDied;
             _health.Changed += OnHealthChanged;
+        }
+
+        private void OnEnable()
+        {
+            if (_enemyKilled != null)
+            {
+                _enemyKilled.OnEventRaised += OnEnemyKilled;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_enemyKilled != null)
+            {
+                _enemyKilled.OnEventRaised -= OnEnemyKilled;
+            }
         }
 
         private void Start()
@@ -79,6 +101,12 @@ namespace Game.Gameplay.Player
             _aim.Tick(_input.AimStick, _input.LastAimInputWasPointer, _input.PointerScreenPosition,
                 _input.AimTouch, move);
             _weapon.Tick(Time.deltaTime, _input.FireHeld || _aim.AutoFire);
+        }
+
+        private void OnEnemyKilled(EnemyKilledInfo info)
+        {
+            // 0 without the upgrade; the model ignores that, and a dead player.
+            _health.Model.Heal(Stats.HealthPerKill.Value);
         }
 
         private void OnDied()

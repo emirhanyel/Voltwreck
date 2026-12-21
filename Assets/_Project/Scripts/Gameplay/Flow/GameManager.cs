@@ -10,7 +10,7 @@ namespace Game.Gameplay.Flow
     /// <summary>
     /// Scene object that owns the run: builds the <see cref="ScoreModel"/> and <see cref="GameFlow"/>,
     /// ticks the flow, and connects it to the event channels (player died, all waves cleared, play,
-    /// restart, menu, score/kills, run ended, focus lost / pause requested / resume, pause and phase changed).
+    /// restart, menu, score/kills, upgrades, run ended, focus lost / pause requested / resume, pause and phase changed).
     /// A thin adapter: the rules live in <see cref="GameFlow"/>.
     /// </summary>
     /// <remarks>
@@ -43,6 +43,10 @@ namespace Game.Gameplay.Flow
         [SerializeField] private VoidEventChannelSO _pauseRequested;
         [Tooltip("Raised by the pause overlay when the player clicks or taps it.")]
         [SerializeField] private VoidEventChannelSO _resumeRequested;
+        [Tooltip("Raised by the UpgradeManager between waves. Optional: without it the run never stops for upgrades.")]
+        [SerializeField] private UpgradeOfferedEventChannelSO _upgradeOffered;
+        [Tooltip("Raised by the UpgradeManager after a pick. Needed together with Upgrade Offered.")]
+        [SerializeField] private UpgradePickedEventChannelSO _upgradePicked;
 
         [Header("Raises")]
         [SerializeField] private IntEventChannelSO _scoreChanged;
@@ -68,6 +72,9 @@ namespace Game.Gameplay.Flow
         private GameFlow _flow;
         private bool _isReloading;
 
+        // Both or none: with only the first, the run would freeze for good.
+        private bool HasUpgradeChannels => _upgradeOffered != null && _upgradePicked != null;
+
         private void Awake()
         {
             if (_enemyKilled == null || _playerDied == null || _restartRequested == null
@@ -89,6 +96,11 @@ namespace Game.Gameplay.Flow
             if (_pauseRequested == null)
             {
                 Debug.LogWarning($"{nameof(GameManager)} on '{name}' has no Pause Requested channel: pause button and Android back do nothing.", this);
+            }
+
+            if (!HasUpgradeChannels)
+            {
+                Debug.LogWarning($"{nameof(GameManager)} on '{name}' has no upgrade channels: there is no upgrade pick between waves.", this);
             }
 
             _score = new ScoreModel(_enemyKilled);
@@ -124,6 +136,12 @@ namespace Game.Gameplay.Flow
             {
                 _pauseRequested.OnEventRaised += OnPauseRequested;
             }
+
+            if (HasUpgradeChannels)
+            {
+                _upgradeOffered.OnEventRaised += OnUpgradeOffered;
+                _upgradePicked.OnEventRaised += OnUpgradePicked;
+            }
         }
 
         private void OnDisable()
@@ -154,6 +172,12 @@ namespace Game.Gameplay.Flow
             if (_pauseRequested != null)
             {
                 _pauseRequested.OnEventRaised -= OnPauseRequested;
+            }
+
+            if (HasUpgradeChannels)
+            {
+                _upgradeOffered.OnEventRaised -= OnUpgradeOffered;
+                _upgradePicked.OnEventRaised -= OnUpgradePicked;
             }
         }
 
@@ -222,6 +246,16 @@ namespace Game.Gameplay.Flow
         private void OnResumeRequested()
         {
             _flow.Resume();
+        }
+
+        private void OnUpgradeOffered(UpgradeOffer offer)
+        {
+            _flow.HandleUpgradesOffered();
+        }
+
+        private void OnUpgradePicked(UpgradeInfo upgrade)
+        {
+            _flow.HandleUpgradePicked(upgrade);
         }
 
         private void OnAllWavesCleared()

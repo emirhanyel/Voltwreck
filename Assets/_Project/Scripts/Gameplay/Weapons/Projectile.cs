@@ -14,12 +14,13 @@ namespace Game.Gameplay.Weapons
     /// Why a cast: by default a Kinematic Rigidbody2D gets no contacts or callbacks against static
     /// colliders (see Rigidbody2D.useFullKinematicContacts). Casting from the old to the new position
     /// also covers the whole path, so fast projectiles can't skip through thin walls at low framerates.
+    /// A piercing projectile flies on through damageable targets, but never through walls.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class Projectile : MonoBehaviour
     {
-        // Enough to find the closest hit when the path touches several colliders in one frame.
-        private const int MaxHitsPerCast = 4;
+        // Enough for every collider the path touches in one frame, including targets being passed through.
+        private const int MaxHitsPerCast = 8;
 
         [Tooltip("Layers the projectile stops on (walls, later enemies). Leave the player's layer out.")]
         [SerializeField] private LayerMask _hitMask;
@@ -34,6 +35,7 @@ namespace Game.Gameplay.Weapons
         [SerializeField] private ProjectileHitEventChannelSO _hitChannel;
 
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[MaxHitsPerCast];
+        private readonly PierceTracker _pierce = new PierceTracker();
         private readonly Countdown _lifetime = new Countdown();
         private ContactFilter2D _contactFilter;
         private IObjectPool<Projectile> _pool;
@@ -49,11 +51,18 @@ namespace Game.Gameplay.Weapons
         }
 
         /// <summary>Places the projectile and starts its flight.</summary>
-        public void Launch(Vector2 position, Vector2 direction, float speed, float lifetime, float damage)
+        /// <param name="position">World start position.</param>
+        /// <param name="direction">Flight direction; normalized here.</param>
+        /// <param name="speed">World units per second.</param>
+        /// <param name="lifetime">Seconds before it disappears if nothing stops it.</param>
+        /// <param name="damage">Damage per target hit.</param>
+        /// <param name="pierce">How many targets it passes through before the one that stops it.</param>
+        public void Launch(Vector2 position, Vector2 direction, float speed, float lifetime, float damage, int pierce = 0)
         {
             _direction = direction.sqrMagnitude > 0f ? direction.normalized : Vector2.right;
             _speed = speed;
             _damage = damage;
+            _pierce.Reset(pierce);
             _lifetime.Start(lifetime);
             _isActive = true;
 
@@ -86,9 +95,9 @@ namespace Game.Gameplay.Weapons
             float step = ProjectileMotion.StepDistance(_speed, deltaTime);
 
             int hitCount = Physics2D.CircleCast(origin, _radius, _direction, _contactFilter, _hits, step);
-            if (hitCount > 0)
+            if (ProcessHits(hitCount))
             {
-                OnHit(ClosestHit(hitCount));
+                Despawn();
                 return;
             }
 
@@ -101,33 +110,56 @@ namespace Game.Gameplay.Weapons
             }
         }
 
-        private RaycastHit2D ClosestHit(int hitCount)
+        // Handles this frame's hits from near to far. Returns true if one of them stops the projectile.
+        private bool ProcessHits(int hitCount)
         {
-            RaycastHit2D closest = _hits[0];
-            for (int i = 1; i < hitCount; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                if (_hits[i].distance < closest.distance)
+                MoveClosestTo(i, hitCount);
+                RaycastHit2D hit = _hits[i];
+
+                // Still inside a target it already hit in an earlier frame.
+                if (!_pierce.CanHit(hit.collider))
                 {
-                    closest = _hits[i];
+                    continue;
+                }
+
+                if (_hitChannel != null)
+                {
+                    _hitChannel.Raise(new ProjectileHitInfo(hit.point, hit.normal));
+                }
+
+                if (!hit.collider.TryGetComponent(out IDamageable damageable))
+                {
+                    return true; // a wall
+                }
+
+                bool fliesOn = _pierce.RegisterHit(hit.collider);
+                damageable.TakeDamage(_damage);
+                if (!fliesOn)
+                {
+                    return true;
                 }
             }
 
-            return closest;
+            return false;
         }
 
-        private void OnHit(RaycastHit2D hit)
+        // One step of a selection sort: puts the closest of the hits from index on at that index.
+        private void MoveClosestTo(int index, int hitCount)
         {
-            if (_hitChannel != null)
+            int closest = index;
+            for (int i = index + 1; i < hitCount; i++)
             {
-                _hitChannel.Raise(new ProjectileHitInfo(hit.point, hit.normal));
+                if (_hits[i].distance < _hits[closest].distance)
+                {
+                    closest = i;
+                }
             }
 
-            if (hit.collider.TryGetComponent(out IDamageable damageable))
-            {
-                damageable.TakeDamage(_damage);
-            }
-
-            Despawn();
+            RaycastHit2D swap = _hits[index];
+            _hits[index] = _hits[closest];
+            _hits[closest] = swap;
         }
 
         private void Despawn()

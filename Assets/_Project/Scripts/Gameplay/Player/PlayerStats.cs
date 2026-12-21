@@ -11,6 +11,7 @@ namespace Game.Gameplay.Player
         {
             MaxHealth = new Stat(maxHealth);
             MoveSpeed = new Stat(moveSpeed);
+            HealthPerKill = new Stat(0f);
             Weapon = weapon ?? throw new ArgumentNullException(nameof(weapon));
         }
 
@@ -19,6 +20,9 @@ namespace Game.Gameplay.Player
 
         /// <summary>World units per second.</summary>
         public Stat MoveSpeed { get; }
+
+        /// <summary>HP restored by each kill.</summary>
+        public Stat HealthPerKill { get; }
 
         public WeaponStats Weapon { get; }
 
@@ -30,7 +34,8 @@ namespace Game.Gameplay.Player
                 throw new ArgumentNullException(nameof(config));
             }
 
-            var weapon = new WeaponStats(config.FireRate, config.ProjectileSpeed, config.ProjectileLifetime, config.Damage);
+            var weapon = new WeaponStats(config.FireRate, config.ProjectileSpeed, config.ProjectileLifetime, config.Damage,
+                config.MultishotSpread);
             return new PlayerStats(config.MaxHealth, config.MoveSpeed, weapon);
         }
     }

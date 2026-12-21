@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace Game.Core.Events
 {
     /// <summary>
@@ -7,6 +10,8 @@ namespace Game.Core.Events
     /// <remarks>A struct, so raising the channel does not allocate or box.</remarks>
     public readonly struct RunSummary
     {
+        private readonly IReadOnlyList<UpgradeInfo> _upgrades;
+
         /// <summary>Creates the payload.</summary>
         /// <param name="score">Final score.</param>
         /// <param name="kills">Enemies killed.</param>
@@ -14,7 +19,9 @@ namespace Game.Core.Events
         /// <param name="won">True if every wave was cleared; false if the player died.</param>
         /// <param name="wave">The last wave that started.</param>
         /// <param name="health">The player's HP when the run ended.</param>
-        public RunSummary(int score, int kills, float durationSeconds, bool won, WaveInfo wave, HealthInfo health)
+        /// <param name="upgrades">The upgrades picked, one entry per upgrade. Null means none.</param>
+        public RunSummary(int score, int kills, float durationSeconds, bool won, WaveInfo wave, HealthInfo health,
+            IReadOnlyList<UpgradeInfo> upgrades = null)
         {
             Score = score;
             Kills = kills;
@@ -22,6 +29,7 @@ namespace Game.Core.Events
             Won = won;
             Wave = wave;
             Health = health;
+            _upgrades = upgrades;
         }
 
         /// <summary>Final score.</summary>
@@ -41,5 +49,8 @@ namespace Game.Core.Events
 
         /// <summary>The player's HP when the run ended.</summary>
         public HealthInfo Health { get; }
+
+        /// <summary>The upgrades picked, one entry per upgrade with its final stacks. Never null.</summary>
+        public IReadOnlyList<UpgradeInfo> Upgrades => _upgrades ?? Array.Empty<UpgradeInfo>();
     }
 }
