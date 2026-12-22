@@ -19,6 +19,9 @@ namespace Game.Gameplay.Upgrades
         [Tooltip("How many times it can be picked in one run. 0 = no limit.")]
         [SerializeField, Min(0)] private int _maxStacks = 1;
 
+        [Tooltip("Every offer has at least one of these while one is still available.")]
+        [SerializeField] private bool _isDamageUpgrade;
+
         [SerializeField] private UpgradeEffect _effect;
 
         /// <summary>Stable identifier, unique per upgrade.</summary>
@@ -35,6 +38,9 @@ namespace Game.Gameplay.Upgrades
 
         /// <summary>How many times it can be picked in one run; 0 means no limit.</summary>
         public int MaxStacks => _maxStacks;
+
+        /// <summary>Whether it raises the damage output. Every offer has at least one while one is available.</summary>
+        public bool IsDamageUpgrade => _isDamageUpgrade;
 
         /// <summary>What a pick does.</summary>
         public UpgradeEffect Effect => _effect;

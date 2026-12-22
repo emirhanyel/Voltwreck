@@ -24,10 +24,10 @@ namespace Game.Editor
         private const string AppCategory = "game";
 
         // The source of truth for the version: change it here, then run the menu again.
-        private const string Version = "0.1.1";
+        private const string Version = "0.2.0";
 
-        // Google Play rejects a version code it has already seen, so this is only a lower bound. 1 was used by 0.1.0.
-        private const int MinVersionCode = 2;
+        // Google Play rejects a version code it has already seen, so this is only a lower bound. 0.1.x used lower ones.
+        private const int MinVersionCode = 3;
 
         // API 25 (Android 7.1) is the lowest level Unity 6.3 supports.
         private const AndroidSdkVersions MinSdk = AndroidSdkVersions.AndroidApiLevel25;

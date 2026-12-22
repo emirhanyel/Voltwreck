@@ -12,6 +12,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
     internal sealed class FakeNavigationWorld : IWallQuery, INeighbourQuery
     {
         private const float Parallel = 1e-6f;
+        private const float StrictGrazeTolerance = 0.001f;
 
         private readonly List<Rect> _walls = new List<Rect>();
         private readonly List<Vector2> _neighbourPositions = new List<Vector2>();
@@ -62,9 +63,10 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
             NeighbourQueryCount = 0;
         }
 
-        public bool CircleCast(Vector2 origin, float radius, Vector2 direction, float distance, out WallHit hit)
+        public bool CircleCast(Vector2 origin, float radius, Vector2 direction, float distance, out WallHit hit, bool strict = false)
         {
             CastCount++;
+            float tolerance = strict ? StrictGrazeTolerance : _grazeTolerance;
             hit = default;
             float best = float.MaxValue;
             bool found = false;
@@ -76,7 +78,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
                     continue;
                 }
 
-                if (Vector2.Dot(normal, direction) > -_grazeTolerance || t >= best)
+                if (Vector2.Dot(normal, direction) > -tolerance || t >= best)
                 {
                     continue;
                 }

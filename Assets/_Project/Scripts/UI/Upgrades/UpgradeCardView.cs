@@ -39,7 +39,9 @@ namespace Game.UI.Upgrades
         {
             _icon.color = upgrade.Tint;
             _border.color = upgrade.Tint;
-            _nameLabel.text = upgrade.Name;
+            // Not FontStyles.UpperCase: it follows the device language, and Turkish turns i into a dotted capital
+            // that the font doesn't have.
+            _nameLabel.text = upgrade.Name.ToUpperInvariant();
             _descriptionLabel.text = upgrade.Description;
             if (upgrade.IsUnlimited)
             {

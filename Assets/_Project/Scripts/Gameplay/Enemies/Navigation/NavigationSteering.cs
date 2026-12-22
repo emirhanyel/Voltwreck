@@ -41,7 +41,8 @@ namespace Game.Gameplay.Enemies.Navigation
             _settings = settings;
             _walls = walls ?? throw new ArgumentNullException(nameof(walls));
             _neighbours = neighbours ?? throw new ArgumentNullException(nameof(neighbours));
-            _planner = new DetourPlanner(settings.CornerMargin, settings.CommitSeconds, settings.SwitchCostRatio);
+            _planner = new DetourPlanner(settings.CornerMargin, settings.CommitSeconds, settings.SwitchCostRatio,
+                settings.CornerArriveDistance);
             _neighbourPositions = new Vector2[Mathf.Max(0, maxNeighbours)];
             _neighbourRadii = new float[_neighbourPositions.Length];
             TargetRadius = settings.DefaultTargetRadius;

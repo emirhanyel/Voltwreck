@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: +1 projectile per shot
   _iconTint: {r: 0.7882353, g: 0.60784316, b: 1, a: 1}
   _maxStacks: 2
+  _isDamageUpgrade: 1
   _effect:
     _kind: 0
     _stat: 4

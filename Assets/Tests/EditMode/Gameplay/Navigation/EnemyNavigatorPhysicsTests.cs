@@ -69,27 +69,82 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
         public void TouchingThinWall_WalksAroundItToThePlayer(float radius)
         {
             PlacePlayer(new Vector2(7f, 0f));
-            Vector2 position = new Vector2(3.95f - radius, 0.1f); // touching Wall_Thin's left face
-            EnemyNavigator navigator = CreateEnemy(radius, position);
+
+            Assert.That(WalkFromThinWall(radius, 1, checkOverlap: true), Is.Null);
+        }
+
+        // The seed decides on which step the path checks fall. Corners used to be cut on about 1 in 6 of them.
+        [TestCase(0.45f)]
+        [TestCase(1.0f)]
+        public void TouchingThinWall_WalksAroundIt_WithEveryCheckTiming(float radius)
+        {
+            const int Seeds = 200;
+            PlacePlayer(new Vector2(7f, 0f));
+
+            int failures = 0;
+            string last = null;
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                string failure = WalkFromThinWall(radius, seed, checkOverlap: true);
+                if (failure != null)
+                {
+                    failures++;
+                    last = failure;
+                }
+            }
+
+            Assert.That(failures, Is.Zero, $"of {Seeds} seeds; last: {last}");
+        }
+
+        // The straight path to such a player always brushes the wall, so an enemy that is too strict about it would
+        // wait at the corner. No overlap check: brushing along the wall is allowed, the solver keeps bodies apart.
+        [TestCase(0.45f, 0f)]
+        [TestCase(0.45f, 1.4f)]
+        [TestCase(1.0f, 0f)]
+        [TestCase(1.0f, 1.4f)]
+        public void PlayerCloseBehindThinWall_IsReached(float radius, float y)
+        {
+            const int Seeds = 25;
+            PlacePlayer(new Vector2(4.05f + PlayerRadius + 0.05f, y));
+
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                Assert.That(WalkFromThinWall(radius, seed, checkOverlap: false), Is.Null, $"seed {seed}");
+            }
+        }
+
+        // Walks from the left face of Wall_Thin to the player. Returns what went wrong, or null.
+        private string WalkFromThinWall(float radius, int seed, bool checkOverlap)
+        {
+            Vector2 position = new Vector2(3.95f - radius, 0.1f); // touching the wall
+            EnemyNavigator navigator = CreateEnemy(radius, position, seed);
 
             // Until its (randomly delayed) first check an enemy heads straight at the player; here it has
             // already been walking, so start with a check done. In the game the solver stops that first push.
             CheckOnce(navigator);
 
+            string failure = null;
             bool reached = false;
-            for (int i = 0; i < 500 && !reached; i++) // 10 seconds
+            for (int i = 0; i < 500 && !reached && failure == null; i++) // 10 seconds
             {
                 navigator.UpdateNavigation(_player.position, Step);
                 Vector2 desired = ChaserSteering.DesiredVelocity(position, navigator.Waypoint, Speed);
                 position += navigator.Refine(desired, Speed, out _) * Step;
                 Move(navigator, position);
 
-                int overlapping = Physics2D.OverlapCircle(position, radius - S.CastSkin - 0.01f, _wallFilter, _overlaps);
-                Assert.That(overlapping, Is.Zero, $"pushed into a wall at step {i}: {position}");
+                if (checkOverlap
+                    && Physics2D.OverlapCircle(position, radius - S.CastSkin - 0.01f, _wallFilter, _overlaps) > 0)
+                {
+                    failure = $"pushed into a wall at step {i}: {position}";
+                }
+
                 reached = Vector2.Distance(position, _player.position) <= radius + PlayerRadius + 0.05f;
             }
 
-            Assert.That(reached, Is.True, $"stuck at {position}");
+            // Out of the way of the next walk's separation.
+            _objects.Remove(navigator.gameObject);
+            Object.DestroyImmediate(navigator.gameObject);
+            return failure ?? (reached ? null : $"stuck at {position}");
         }
 
         [TestCase(0.45f, 6f, 0f)]
@@ -156,7 +211,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
             Physics2D.SyncTransforms();
         }
 
-        private EnemyNavigator CreateEnemy(float radius, Vector2 position)
+        private EnemyNavigator CreateEnemy(float radius, Vector2 position, int seed = 1)
         {
             var enemy = new GameObject("Enemy") { layer = LayerMask.NameToLayer("Enemy") };
             _objects.Add(enemy);
@@ -169,7 +224,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
 
             var navigator = enemy.AddComponent<EnemyNavigator>();
             Physics2D.SyncTransforms();
-            navigator.Configure(S.Default, _wallMask, _enemyMask);
+            navigator.Configure(S.Default, _wallMask, _enemyMask, seed);
             navigator.SetLineOfFireRadius(BulletRadius);
             navigator.OnSpawn(_player);
             return navigator;

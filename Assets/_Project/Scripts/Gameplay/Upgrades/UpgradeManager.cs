@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core.Events;
 using Game.Gameplay.Combat;
 using Game.Gameplay.Player;
@@ -47,7 +48,14 @@ namespace Game.Gameplay.Upgrades
             }
 
             int seed = _seed != 0 ? _seed : Environment.TickCount;
-            _loadout = new UpgradeLoadout(_upgradeSet.CreateList(), _upgradeSet.OfferSize, seed);
+            List<UpgradeDefinitionSO> upgrades = _upgradeSet.CreateList();
+            if (!upgrades.Exists(upgrade => upgrade.IsDamageUpgrade))
+            {
+                Debug.LogWarning("No upgrade is marked as a damage upgrade, so offers may come without one. "
+                    + "Run Voltwreck > Upgrades > Mark Damage Upgrades.", this);
+            }
+
+            _loadout = new UpgradeLoadout(upgrades, _upgradeSet.OfferSize, seed);
         }
 
         private void OnEnable()

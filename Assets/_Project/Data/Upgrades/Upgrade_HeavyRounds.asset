@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: +50% damage
   _iconTint: {r: 1, g: 0.3019608, b: 0.36862746, a: 1}
   _maxStacks: 2
+  _isDamageUpgrade: 1
   _effect:
     _kind: 0
     _stat: 1

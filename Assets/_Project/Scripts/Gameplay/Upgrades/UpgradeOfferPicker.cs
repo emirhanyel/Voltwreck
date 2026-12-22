@@ -5,8 +5,8 @@ using Game.Core.Events;
 namespace Game.Gameplay.Upgrades
 {
     /// <summary>
-    /// Picks the random upgrades of an offer: all different, and only ones that would do something. The same
-    /// seed and state give the same offer.
+    /// Picks the random upgrades of an offer: all different, only ones that would do something, and at least one
+    /// damage upgrade while one is available. The same seed and state give the same offer.
     /// </summary>
     public sealed class UpgradeOfferPicker
     {
@@ -60,6 +60,34 @@ namespace Game.Gameplay.Upgrades
                 int drawn = _random.Next(_candidates.Count);
                 result.Add(_candidates[drawn]);
                 _candidates.RemoveAt(drawn);
+            }
+
+            GuaranteeDamageUpgrade(upgrades, result);
+        }
+
+        // Offers that already have one stay as drawn. Otherwise a random damage upgrade replaces a random card, so
+        // its place on the screen gives nothing away. The candidates are now the ones that weren't drawn.
+        private void GuaranteeDamageUpgrade(IReadOnlyList<UpgradeDefinitionSO> upgrades, List<int> result)
+        {
+            for (int i = 0; i < result.Count; i++)
+            {
+                if (upgrades[result[i]].IsDamageUpgrade)
+                {
+                    return;
+                }
+            }
+
+            for (int i = _candidates.Count - 1; i >= 0; i--)
+            {
+                if (!upgrades[_candidates[i]].IsDamageUpgrade)
+                {
+                    _candidates.RemoveAt(i);
+                }
+            }
+
+            if (result.Count > 0 && _candidates.Count > 0)
+            {
+                result[_random.Next(result.Count)] = _candidates[_random.Next(_candidates.Count)];
             }
         }
     }

@@ -14,6 +14,8 @@ namespace Game.Gameplay.Enemies.Navigation
     /// then to the goal-side corner as soon as it can see it.
     /// The chosen end is kept for a commitment time, and afterwards only a clearly cheaper other end
     /// makes it switch, so an enemy facing the middle of a wall doesn't flip between the two ends.
+    /// Rounding a corner uses strict checks with the full body radius. The normal check ignores grazes, so it sees
+    /// the far corner or the goal a moment too early, and an enemy turning right then would cut the corner.
     /// </remarks>
     public sealed class DetourPlanner
     {
@@ -24,16 +26,21 @@ namespace Game.Gameplay.Enemies.Navigation
         private readonly float _cornerMargin;
         private readonly float _commitSeconds;
         private readonly float _switchCostRatio;
+        private readonly float _arriveDistance;
         private Rect _wall;
+        private Vector2 _farCorner;
+        private bool _isCrossing; // the detour leads to the other side of the wall
 
         /// <param name="cornerMargin">Clearance from the corners, past the body radius.</param>
         /// <param name="commitSeconds">Seconds a chosen end is kept no matter what.</param>
         /// <param name="switchCostRatio">After that, the other end must cost less than this fraction of the current one.</param>
-        public DetourPlanner(float cornerMargin, float commitSeconds, float switchCostRatio)
+        /// <param name="arriveDistance">This close to the far corner, the enemy is around the wall.</param>
+        public DetourPlanner(float cornerMargin, float commitSeconds, float switchCostRatio, float arriveDistance)
         {
             _cornerMargin = Mathf.Max(0f, cornerMargin);
             _commitSeconds = Mathf.Max(0f, commitSeconds);
             _switchCostRatio = Mathf.Clamp01(switchCostRatio);
+            _arriveDistance = Mathf.Max(0f, arriveDistance);
             Reset();
         }
 
@@ -55,6 +62,7 @@ namespace Game.Gameplay.Enemies.Navigation
             PathClear = true;
             HasDetour = false;
             End = 0;
+            _isCrossing = false;
             _commit.Start(0f);
         }
 
@@ -70,16 +78,18 @@ namespace Game.Gameplay.Enemies.Navigation
         /// <param name="targetRadius">The goal's radius: the path check ends where the two would touch.</param>
         public void Plan(Vector2 position, Vector2 goal, float bodyRadius, float castRadius, float targetRadius, IWallQuery walls)
         {
-            if (walls.IsPathClear(position, goal, castRadius, bodyRadius + targetRadius, out WallHit hit))
+            float inflate = bodyRadius + _cornerMargin;
+            if (walls.IsPathClear(position, goal, castRadius, bodyRadius + targetRadius, out WallHit hit)
+                && !CutsCorner(position, goal, bodyRadius, targetRadius, inflate, walls, out hit))
             {
                 PathClear = true;
                 HasDetour = false;
+                _isCrossing = false;
                 return;
             }
 
             PathClear = false;
             Rect wall = hit.WallBounds;
-            float inflate = bodyRadius + _cornerMargin;
             int end;
 
             if (HasDetour && IsSameWall(wall, _wall))
@@ -106,6 +116,7 @@ namespace Game.Gameplay.Enemies.Navigation
                     {
                         // Both ends are closed off (e.g. an outer wall): the caller slides along the wall instead.
                         HasDetour = false;
+                        _isCrossing = false;
                         return;
                     }
                 }
@@ -118,7 +129,32 @@ namespace Game.Gameplay.Enemies.Navigation
             HasDetour = true;
 
             Corners(wall, end, inflate, position, goal, out Vector2 near, out Vector2 far);
-            Waypoint = far != near && walls.IsPathClear(position, far, castRadius, 0f, out _) ? far : near;
+
+            // Past the wall both corners are on the goal's side, but the enemy is still rounding the same one.
+            _isCrossing = far != near || (_isCrossing && far == _farCorner);
+            _farCorner = far;
+            Waypoint = far != near && walls.IsPathClear(position, far, bodyRadius, 0f, out _, strict: true) ? far : near;
+        }
+
+        /// <summary>
+        /// Whether going straight to the goal now would clip the wall being rounded. Never once the far corner is
+        /// reached: a goal close behind the wall can't be approached without brushing it.
+        /// </summary>
+        private bool CutsCorner(Vector2 position, Vector2 goal, float bodyRadius, float targetRadius, float inflate,
+            IWallQuery walls, out WallHit hit)
+        {
+            hit = default;
+            if (!HasDetour || !_isCrossing
+                || (_farCorner - position).sqrMagnitude <= _arriveDistance * _arriveDistance)
+            {
+                return false;
+            }
+
+            // The goal came back to this side: there is no corner left to round.
+            Corners(_wall, End, inflate, position, goal, out _, out Vector2 far);
+            return far == _farCorner
+                && !walls.IsPathClear(position, goal, bodyRadius, bodyRadius + targetRadius, out hit, strict: true)
+                && IsSameWall(hit.WallBounds, _wall);
         }
 
         /// <summary>

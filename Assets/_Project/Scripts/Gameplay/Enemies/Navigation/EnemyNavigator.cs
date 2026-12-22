@@ -18,6 +18,9 @@ namespace Game.Gameplay.Enemies.Navigation
         // Enough for a cast that grazes one wall before reaching the blocking one.
         private const int MaxWallHits = 8;
 
+        // Strict casts ignore only walls they move along or away from; this absorbs float error.
+        private const float StrictGrazeTolerance = 0.001f;
+
         // Most neighbours considered for separation, plus one slot for this enemy's own collider.
         private const int MaxNeighbours = 8;
 
@@ -117,7 +120,8 @@ namespace Game.Gameplay.Enemies.Navigation
         /// Sets the navigator up from code. Awake calls it with the serialized values; EditMode tests call it
         /// directly (Awake doesn't run there).
         /// </summary>
-        internal void Configure(NavigationSettings settings, LayerMask wallMask, LayerMask enemyMask)
+        /// <param name="seed">Seed of the first check's delay, for repeatable tests. Null = different per enemy.</param>
+        internal void Configure(NavigationSettings settings, LayerMask wallMask, LayerMask enemyMask, int? seed = null)
         {
             _body = GetComponent<Rigidbody2D>();
             _collider = GetComponent<CircleCollider2D>();
@@ -136,7 +140,7 @@ namespace Game.Gameplay.Enemies.Navigation
             _enemyFilter.useTriggers = false;
 
             // Seeded per instance so enemies spawned in the same frame check on different frames.
-            _random = new System.Random(unchecked((System.Environment.TickCount * 397) ^ GetInstanceID()));
+            _random = new System.Random(seed ?? unchecked((System.Environment.TickCount * 397) ^ GetInstanceID()));
 
             _steering = new NavigationSteering(settings, this, this, MaxNeighbours);
             _steering.SetBodyRadius(ScaledRadius(_collider));
@@ -155,8 +159,9 @@ namespace Game.Gameplay.Enemies.Navigation
             Configure(_config.ToSettings(), _wallMask, _enemyMask);
         }
 
-        bool IWallQuery.CircleCast(Vector2 origin, float radius, Vector2 direction, float distance, out WallHit hit)
+        bool IWallQuery.CircleCast(Vector2 origin, float radius, Vector2 direction, float distance, out WallHit hit, bool strict)
         {
+            float tolerance = strict ? StrictGrazeTolerance : _grazeTolerance;
             int count = Physics2D.CircleCast(origin, radius, direction, _wallFilter, _wallHits, distance);
 
             int best = -1;
@@ -166,7 +171,7 @@ namespace Game.Gameplay.Enemies.Navigation
                 RaycastHit2D candidate = _wallHits[i];
 
                 // Only walls the cast moves into count: not one touched from behind, not a graze.
-                if (Vector2.Dot(candidate.normal, direction) > -_grazeTolerance || candidate.distance >= bestDistance)
+                if (Vector2.Dot(candidate.normal, direction) > -tolerance || candidate.distance >= bestDistance)
                 {
                     continue;
                 }

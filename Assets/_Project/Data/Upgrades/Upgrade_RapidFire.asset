@@ -17,6 +17,7 @@ MonoBehaviour:
   _description: +20% fire rate
   _iconTint: {r: 1, g: 0.6901961, b: 0.2509804, a: 1}
   _maxStacks: 3
+  _isDamageUpgrade: 1
   _effect:
     _kind: 0
     _stat: 0

@@ -16,7 +16,9 @@ namespace Game.Gameplay.Enemies.Navigation
         /// The inset is the caster's radius plus the target's: the sweep ends where the two would touch, so a
         /// wall right behind the target (a player hugging a wall) doesn't count as blocking the path.
         /// </remarks>
-        public static bool IsPathClear(this IWallQuery walls, Vector2 from, Vector2 to, float castRadius, float endInset, out WallHit hit)
+        /// <param name="strict">Grazing a wall counts as blocked too.</param>
+        public static bool IsPathClear(this IWallQuery walls, Vector2 from, Vector2 to, float castRadius, float endInset, out WallHit hit,
+            bool strict = false)
         {
             Vector2 offset = to - from;
             float distance = offset.magnitude;
@@ -27,7 +29,7 @@ namespace Game.Gameplay.Enemies.Navigation
                 return true;
             }
 
-            return !walls.CircleCast(from, castRadius, offset / distance, length, out hit);
+            return !walls.CircleCast(from, castRadius, offset / distance, length, out hit, strict);
         }
     }
 }

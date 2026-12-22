@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using Game.Core.Events;
 using Game.Editor.Ui;
@@ -190,10 +191,41 @@ namespace Game.Tests.EditMode.EditorTools
 
             card.Show(new UpgradeInfo("id", "Rapid Fire", "+20% fire rate", Color.red, stacks, maxStacks));
 
-            Assert.AreEqual("Rapid Fire", card.transform.Find("Name").GetComponent<TMP_Text>().text);
+            Assert.AreEqual("RAPID FIRE", card.transform.Find("Name").GetComponent<TMP_Text>().text);
             Assert.AreEqual("+20% fire rate", card.transform.Find("Description").GetComponent<TMP_Text>().text);
             Assert.AreEqual(expectedStacks, card.transform.Find("Stacks").GetComponent<TMP_Text>().text);
             Assert.AreEqual(Color.red, card.transform.Find("Icon").GetComponent<Graphic>().color);
+        }
+
+        [Test]
+        public void UpgradeCard_OnATurkishDevice_HasPlainCapitals()
+        {
+            UpgradeCardView card = _canvas.GetComponentInChildren<UpgradeCardView>(true);
+            CultureInfo previous = CultureInfo.CurrentCulture;
+            try
+            {
+                CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+                Assert.AreEqual("\u0130", "i".ToUpper(), "the culture must be active");
+
+                card.Show(new UpgradeInfo("id", "Rapid Fire", "+20% fire rate", Color.red, 1, 3));
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = previous;
+            }
+
+            Assert.AreEqual("RAPID FIRE", card.transform.Find("Name").GetComponent<TMP_Text>().text);
+        }
+
+        [Test]
+        public void NoText_UsesACasingStyle()
+        {
+            // TextMesh Pro applies these with the device language.
+            const FontStyles Casing = FontStyles.UpperCase | FontStyles.LowerCase | FontStyles.SmallCaps;
+            foreach (TMP_Text text in _canvas.GetComponentsInChildren<TMP_Text>(true))
+            {
+                Assert.AreEqual((FontStyles)0, text.fontStyle & Casing, text.name);
+            }
         }
 
         [TestCase("CHASER", "FF8A8A")]

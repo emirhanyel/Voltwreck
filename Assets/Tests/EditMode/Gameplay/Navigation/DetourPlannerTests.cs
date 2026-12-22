@@ -17,7 +17,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
         private const float ThinTop = 2f;
         private const float ThinBottom = -2f;
 
-        private static DetourPlanner Create() => new DetourPlanner(S.CornerMargin, S.CommitSeconds, S.SwitchCostRatio);
+        private static DetourPlanner Create() => new DetourPlanner(S.CornerMargin, S.CommitSeconds, S.SwitchCostRatio, S.CornerArriveDistance);
 
         private static void Plan(DetourPlanner planner, Vector2 position, Vector2 goal, IWallQuery walls, float radius = Radius)
         {
@@ -188,6 +188,21 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
             Plan(planner, new Vector2(6f, 0f), new Vector2(9.5f - TargetRadius, 0f), world);
 
             Assert.That(planner.PathClear, Is.True);
+        }
+
+        [Test]
+        public void Plan_GoalComesBackToThisSide_GoesStraightAtIt()
+        {
+            var world = new FakeNavigationWorld().AddWall(FakeNavigationWorld.ThinWall);
+            var planner = Create();
+            Plan(planner, new Vector2(2f, 0.5f), new Vector2(6f, 0.5f), world);
+            Assert.That(planner.HasDetour, Is.True);
+
+            // Hugging the wall: the path grazes it, but there is no corner to round any more.
+            Plan(planner, new Vector2(ThinLeft - Radius, 1.9f), new Vector2(ThinLeft - TargetRadius + 0.02f, -1.5f), world);
+
+            Assert.That(planner.PathClear, Is.True);
+            Assert.That(planner.HasDetour, Is.False);
         }
 
         [Test]

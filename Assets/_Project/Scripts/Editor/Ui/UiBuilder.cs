@@ -309,7 +309,6 @@ namespace Game.Editor.Ui
             Pin(icon.rectTransform, TopCenter, new Vector2(0f, -44f), Vector2.one * IconSize);
             TMP_Text title = NewText(card, "Name", "UPGRADE", assets.HeadingFont, UiTheme.ButtonTextSize, UiTheme.Text,
                 TextAlignmentOptions.Center);
-            title.fontStyle = FontStyles.UpperCase;
             Row(title.rectTransform, 158f, 50f, Padding, Padding);
             TMP_Text description = NewText(card, "Description", "Effect", assets.BodyFont, UiTheme.NumberSize,
                 UiTheme.MutedLight, TextAlignmentOptions.Center);

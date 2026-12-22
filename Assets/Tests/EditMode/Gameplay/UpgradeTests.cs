@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core.Events;
 using Game.Core.Stats;
+using Game.Editor.Ui;
 using Game.Editor.Upgrades;
 using Game.Gameplay.Combat;
 using Game.Gameplay.Player;
@@ -106,7 +107,94 @@ namespace Game.Tests.EditMode.Gameplay
             Assert.IsTrue(_all.All(upgrade => !string.IsNullOrEmpty(upgrade.Description)));
         }
 
+        [Test]
+        public void Defaults_MarkTheDamageUpgrades()
+        {
+            CollectionAssert.AreEquivalent(new[] { "RapidFire", "HeavyRounds", "Multishot" },
+                _all.Where(upgrade => upgrade.IsDamageUpgrade).Select(upgrade => upgrade.Id));
+        }
+
+        [Test]
+        public void MarkDamageUpgrades_ChangesOnlyTheMark()
+        {
+            UpgradeDefinitionSO[] assets = UpgradeAssetFactory.CreateDefinitions();
+            try
+            {
+                foreach (UpgradeDefinitionSO asset in assets)
+                {
+                    SerializedWiring.Set(asset, "_isDamageUpgrade", false); // as made before the field existed
+                    SerializedWiring.Set(asset, "_maxStacks", 9);
+                    SerializedWiring.Set(asset, "_description", "balanced");
+                    SerializedWiring.Set(asset, "_effect._amount", 0.77f);
+                }
+
+                string[] before = assets.Select(JsonUtility.ToJson).ToArray();
+
+                Assert.AreEqual(3, UpgradeAssetFactory.MarkDamageUpgrades(_all, assets));
+                Assert.AreEqual(0, UpgradeAssetFactory.MarkDamageUpgrades(_all, assets), "second run");
+
+                for (int i = 0; i < assets.Length; i++)
+                {
+                    Assert.AreEqual(_all[i].IsDamageUpgrade, assets[i].IsDamageUpgrade, assets[i].Id);
+                    SerializedWiring.Set(assets[i], "_isDamageUpgrade", false);
+                    Assert.AreEqual(before[i], JsonUtility.ToJson(assets[i]), "another value changed");
+                }
+            }
+            finally
+            {
+                foreach (UpgradeDefinitionSO asset in assets)
+                {
+                    Object.DestroyImmediate(asset);
+                }
+            }
+        }
+
         // ---- Offer selection ----
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Pick_AlwaysHasADamageUpgrade(bool hurt)
+        {
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                List<string> offer = Pick(seed, hurt ? Hurt : Full);
+
+                Assert.IsTrue(offer.Any(id => Get(id).IsDamageUpgrade), $"seed {seed}");
+                Assert.AreEqual(OfferSize, offer.Distinct().Count(), $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void Pick_WithOneDamageUpgradeLeft_AlwaysOffersIt_OnAnyCard()
+        {
+            int[] stacks = _all.Select(upgrade =>
+                upgrade.IsDamageUpgrade && upgrade.Id != "HeavyRounds" ? upgrade.MaxStacks : 0).ToArray();
+
+            var places = new HashSet<int>();
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                List<string> offer = Pick(seed, Hurt, stacks);
+
+                CollectionAssert.Contains(offer, "HeavyRounds", $"seed {seed}");
+                Assert.AreEqual(OfferSize, offer.Distinct().Count(), $"seed {seed}");
+                places.Add(offer.IndexOf("HeavyRounds"));
+            }
+
+            Assert.AreEqual(OfferSize, places.Count);
+        }
+
+        [Test]
+        public void Pick_WithNoDamageUpgradeLeft_StillGivesThree()
+        {
+            int[] stacks = _all.Select(upgrade => upgrade.IsDamageUpgrade ? upgrade.MaxStacks : 0).ToArray();
+            for (int seed = 0; seed < Seeds; seed++)
+            {
+                List<string> offer = Pick(seed, Hurt, stacks);
+
+                Assert.AreEqual(OfferSize, offer.Distinct().Count());
+                Assert.IsFalse(offer.Any(id => Get(id).IsDamageUpgrade));
+            }
+        }
 
         [Test]
         public void Pick_GivesThreeDifferentUpgrades()
