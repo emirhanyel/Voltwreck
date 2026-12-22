@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Game.UI.Hud
 {
-    /// <summary>"WAVE N INCOMING": fades in and out when a wave starts. Never blocks input.</summary>
+    /// <summary>"WAVE N INCOMING" (or "BOSS"): fades in and out when a wave starts. Never blocks input.</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class WaveBannerView : MonoBehaviour
@@ -15,6 +15,10 @@ namespace Game.UI.Hud
 
         [Tooltip("TextMeshPro SetText format; {0} is the wave number.")]
         [SerializeField] private string _format = "WAVE {0}";
+
+        [SerializeField] private TMP_Text _subtitleLabel;
+        [SerializeField] private string _subtitle = "INCOMING";
+        [SerializeField] private string _bossSubtitle = "BOSS";
 
         [Header("Timing, in seconds")]
         [SerializeField, Min(0f)] private float _fadeIn = 0.3f;
@@ -31,7 +35,7 @@ namespace Game.UI.Hud
             _group = GetComponent<CanvasGroup>();
             _group.SetShown(false); // only its alpha changes later, so it never blocks raycasts
             _envelope = new FadeEnvelope(_fadeIn, _hold, _fadeOut);
-            if (_waveChanged == null || _waveLabel == null)
+            if (_waveChanged == null || _waveLabel == null || _subtitleLabel == null)
             {
                 Debug.LogError($"{nameof(WaveBannerView)} on '{name}' has unassigned references.", this);
                 enabled = false; // Unity then skips OnEnable
@@ -40,14 +44,14 @@ namespace Game.UI.Hud
 
         private void OnEnable()
         {
-            _waveChanged.OnEventRaised += OnWaveChanged;
+            _waveChanged.OnEventRaised += Show;
         }
 
         private void OnDisable()
         {
             if (_waveChanged != null)
             {
-                _waveChanged.OnEventRaised -= OnWaveChanged;
+                _waveChanged.OnEventRaised -= Show;
             }
         }
 
@@ -63,9 +67,11 @@ namespace Game.UI.Hud
             _isShowing = _time < _envelope.Duration;
         }
 
-        private void OnWaveChanged(WaveInfo info)
+        /// <summary>Announces a wave.</summary>
+        public void Show(WaveInfo info)
         {
             _waveLabel.SetText(_format, info.Number);
+            _subtitleLabel.text = info.IsBoss ? _bossSubtitle : _subtitle;
             _time = 0f;
             _isShowing = true;
         }

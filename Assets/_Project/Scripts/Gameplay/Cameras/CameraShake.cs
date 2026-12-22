@@ -38,6 +38,12 @@ namespace Game.Gameplay.Cameras
             return _shake.Offset(_config.ShakeMaxOffset);
         }
 
+        /// <summary>Shakes as much as a kill does, for extra explosions.</summary>
+        public void AddKillShake()
+        {
+            AddTrauma(_config.KillTrauma);
+        }
+
         private void Awake()
         {
             if (_config == null || _enemyKilled == null || _playerHealthChanged == null || _runEnded == null)
@@ -76,7 +82,7 @@ namespace Game.Gameplay.Cameras
 
         private void OnEnemyKilled(EnemyKilledInfo info)
         {
-            AddTrauma(_config.KillTrauma);
+            AddKillShake();
         }
 
         private void OnPlayerHealthChanged(HealthInfo health)

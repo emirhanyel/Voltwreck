@@ -8,7 +8,7 @@ namespace Game.Gameplay.Waves
         /// <summary>Spawns one enemy of the given type.</summary>
         /// <returns>
         /// True if an enemy is now alive. False if it could not be spawned; the scheduler then drops it,
-        /// so a wave can never wait for an enemy that does not exist.
+        /// so a wave can never wait for an enemy that does not exist. A boss wave is blocked instead.
         /// </returns>
         bool TrySpawn(EnemyDefinitionSO enemy);
     }

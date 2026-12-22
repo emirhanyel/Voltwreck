@@ -315,6 +315,69 @@ namespace Game.Tests.EditMode.Gameplay
             Assert.AreEqual(1, _clearedCount);
         }
 
+        private WaveSpec BossWave(int count)
+        {
+            return new WaveSpec(new[] { new WaveEntry(_a, count) }, Interval, 1, isBossWave: true);
+        }
+
+        [Test]
+        public void KilledSummon_DoesNotClearTheBossWave()
+        {
+            WaveScheduler s = Create(1, BossWave(1));
+            s.Begin();
+            s.NotifyEnemyAdded();
+            s.NotifyEnemyAdded();
+            Assert.AreEqual(3, s.AliveCount);
+
+            s.NotifyEnemyDied();
+            s.NotifyEnemyDied();
+            s.Tick(Interval);
+
+            Assert.AreEqual(WavePhase.Spawning, s.Phase);
+            Assert.AreEqual(0, _clearedCount);
+        }
+
+        [Test]
+        public void BossAndSummonsDead_ClearTheWaveOnce()
+        {
+            WaveScheduler s = Create(1, BossWave(1));
+            s.Begin();
+            s.NotifyEnemyAdded();
+
+            s.NotifyEnemyDied();
+            s.NotifyEnemyDied();
+            s.Tick(0.01f);
+            s.Tick(Interval);
+
+            Assert.AreEqual(1, _clearedCount);
+        }
+
+        [Test]
+        public void NotifyEnemyAdded_OutsideAWave_IsIgnored()
+        {
+            WaveScheduler s = Create(1, Wave(1));
+            s.NotifyEnemyAdded();
+            Assert.AreEqual(0, s.AliveCount);
+        }
+
+        [TestCase(1)]
+        [TestCase(0)]
+        public void BossWave_WithoutItsBoss_IsNeverCleared(int count)
+        {
+            _spawner.Succeed = false;
+            WaveScheduler s = Create(1, BossWave(count));
+            s.Begin();
+
+            for (int i = 0; i < 1000; i++)
+            {
+                s.Tick(Interval);
+            }
+
+            Assert.IsTrue(s.IsBlocked);
+            Assert.AreEqual(WavePhase.Spawning, s.Phase);
+            Assert.AreEqual(0, _clearedCount);
+        }
+
         [Test]
         public void ExtraDeathReports_AreClampedAtZero()
         {

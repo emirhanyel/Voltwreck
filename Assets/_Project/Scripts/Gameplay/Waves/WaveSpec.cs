@@ -15,9 +15,10 @@ namespace Game.Gameplay.Waves
         /// <param name="entries">What to spawn. Entries with a count of 0 are allowed and spawn nothing.</param>
         /// <param name="spawnInterval">Seconds between two spawns. Must be greater than 0.</param>
         /// <param name="maxAlive">Most enemies of this wave alive at once; spawning pauses at the cap. At least 1.</param>
+        /// <param name="isBossWave">A boss wave can't be cleared if one of its enemies failed to spawn.</param>
         /// <exception cref="ArgumentNullException">entries is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException">A count is negative, the interval is not positive, or maxAlive is below 1.</exception>
-        public WaveSpec(IReadOnlyList<WaveEntry> entries, float spawnInterval, int maxAlive)
+        public WaveSpec(IReadOnlyList<WaveEntry> entries, float spawnInterval, int maxAlive, bool isBossWave = false)
         {
             if (entries == null)
             {
@@ -50,6 +51,7 @@ namespace Game.Gameplay.Waves
             SpawnInterval = spawnInterval;
             MaxAlive = maxAlive;
             TotalCount = total;
+            IsBossWave = isBossWave;
         }
 
         /// <summary>What to spawn.</summary>
@@ -63,5 +65,8 @@ namespace Game.Gameplay.Waves
 
         /// <summary>Sum of all entry counts.</summary>
         public int TotalCount { get; }
+
+        /// <summary>Whether this is a boss wave.</summary>
+        public bool IsBossWave { get; }
     }
 }

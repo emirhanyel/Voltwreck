@@ -13,10 +13,11 @@ My main goal with this project is to build a complete game from scratch while im
 - Enemies walk around walls, spread out, and only attack with a clear line.
 - Pick 1 of 3 random upgrades after waves 1-4. There are 8 stackable upgrades: fire rate, damage, max HP, speed, multishot, piercing, healing and HP per kill.
 - Game feel: hit-stop, screen shake, hit sparks, explosions, scorch marks and muzzle flash.
+- Wave 5 is a two-phase boss fight with telegraphed attacks and summons.
 
 **Controls:** Move: drag anywhere on the left side of the screen (up to the arena edge). Aim and fire: drag on the right side. Pause: the button in the top-right corner, or the Back button. On desktop: WASD to move, mouse to aim, hold left click to fire, Esc to pause.
 
-**Planned:** a two-phase boss in the fifth wave, sound and music, and saved high scores.
+**Planned:** sound and music, and saved high scores.
 
 ## Tech Stack
 
@@ -78,7 +79,7 @@ For Android, switch platform to Android and run **Voltwreck > Apply Android Sett
 
 ## Testing
 
-I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (600+ tests).
+I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (650+ tests).
 
 To run the tests, set the `UNITY_PATH` environment variable and execute the appropriate command.
 

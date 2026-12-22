@@ -1,5 +1,6 @@
 using Game.Core.Events;
 using Game.Gameplay.Combat;
+using Game.Gameplay.Enemies.Boss;
 using Game.Gameplay.Input;
 using Game.Gameplay.Weapons;
 using UnityEngine;
@@ -29,6 +30,9 @@ namespace Game.Gameplay.Player
 
         [Tooltip("Raised on every kill, for upgrades that heal per kill. Optional: without it they do nothing.")]
         [SerializeField] private EnemyKilledEventChannelSO _enemyKilled;
+
+        [Tooltip("Raised when the boss dies. The run is won then, so the player takes no more damage. Optional.")]
+        [SerializeField] private BossDefeatedEventChannelSO _bossDefeated;
 
         /// <summary>Runtime stats; upgrades add modifiers here. Null before Awake.</summary>
         public PlayerStats Stats { get; private set; }
@@ -60,6 +64,11 @@ namespace Game.Gameplay.Player
             {
                 _enemyKilled.OnEventRaised += OnEnemyKilled;
             }
+
+            if (_bossDefeated != null)
+            {
+                _bossDefeated.OnEventRaised += OnBossDefeated;
+            }
         }
 
         private void OnDisable()
@@ -67,6 +76,11 @@ namespace Game.Gameplay.Player
             if (_enemyKilled != null)
             {
                 _enemyKilled.OnEventRaised -= OnEnemyKilled;
+            }
+
+            if (_bossDefeated != null)
+            {
+                _bossDefeated.OnEventRaised -= OnBossDefeated;
             }
         }
 
@@ -107,6 +121,11 @@ namespace Game.Gameplay.Player
         {
             // 0 without the upgrade; the model ignores that, and a dead player.
             _health.Model.Heal(Stats.HealthPerKill.Value);
+        }
+
+        private void OnBossDefeated(BossDefeatedInfo info)
+        {
+            _health.IsInvulnerable = true; // until the scene reloads
         }
 
         private void OnDied()

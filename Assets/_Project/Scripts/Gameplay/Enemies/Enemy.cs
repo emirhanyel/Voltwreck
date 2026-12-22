@@ -1,3 +1,4 @@
+using System;
 using Game.Core.Events;
 using Game.Gameplay.Combat;
 using UnityEngine;
@@ -32,6 +33,12 @@ namespace Game.Gameplay.Enemies
         private Rigidbody2D _body;
         private IEnemyBehaviour[] _behaviours;
         private bool _isAlive;
+
+        /// <summary>
+        /// Raised once per life on death, after the kill channel and before the behaviours reset and it returns to
+        /// its pool. Pooled: unsubscribe when it is raised.
+        /// </summary>
+        public event Action<Enemy> Died;
 
         /// <summary>Runtime stats, or null before <see cref="Initialize"/>.</summary>
         public EnemyStats Stats { get; private set; }
@@ -98,6 +105,15 @@ namespace Game.Gameplay.Enemies
             _isAlive = true;
         }
 
+        /// <summary>Kills it through the normal death path (kill event, explosion, pool). Ignored when not alive.</summary>
+        public void Kill()
+        {
+            if (_isAlive)
+            {
+                _health.TakeDamage(_health.Model.Current);
+            }
+        }
+
         private void OnDestroy()
         {
             if (_health != null)
@@ -119,6 +135,8 @@ namespace Game.Gameplay.Enemies
             {
                 _killedChannel.Raise(new EnemyKilledInfo(_body.position, _definition.ScoreValue));
             }
+
+            Died?.Invoke(this);
 
             for (int i = 0; i < _behaviours.Length; i++)
             {

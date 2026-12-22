@@ -214,8 +214,8 @@ namespace Game.Gameplay.Flow
         }
 
         /// <summary>
-        /// Playing, Paused or UpgradeSelect -> GameOver as a win. Ignored in any other state, so whichever of death or win
-        /// arrives first decides the outcome.
+        /// Playing, Paused or UpgradeSelect -> GameOver as a win. Ignored in any other state, so the first call
+        /// decides the outcome. <see cref="RunOutcomeLatch"/> settles a death and a win in the same frame before.
         /// </summary>
         public void HandleAllWavesCleared()
         {

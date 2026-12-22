@@ -1,3 +1,4 @@
+using Game.Core.Events;
 using Game.UI.Hud;
 using Game.UI.Layout;
 using Game.UI.Menu;
@@ -20,6 +21,8 @@ namespace Game.Editor.Ui
     public static class UiBuilder
     {
         private const int SegmentCount = 10;
+        private const int BossSegmentCount = 12;
+        private const float SegmentGap = 6f;
         private const int UpgradeCardCount = 3;
         private const float Margin = 30f;
         private const int PopupSortingOrder = 20; // above the player, enemies and effects
@@ -84,18 +87,15 @@ namespace Game.Editor.Ui
             BuildHealthPanel(hud, elements, assets);
             BuildScorePanel(hud, elements, assets);
             BuildPauseButton(hud, elements, assets);
+            BuildBossPanel(hud, elements, assets);
             BuildWaveBanner(hud, assets);
         }
 
         private static void BuildHealthPanel(Transform hud, UiElements elements, UiAssets assets)
         {
             const float Padding = 24f;
-            const float Gap = 6f;
-            float pitch = UiSpriteFactory.SegmentSize.x - UiSpriteFactory.SegmentLean + Gap;
-            float barWidth = pitch * (SegmentCount - 1) + UiSpriteFactory.SegmentSize.x;
-
             RectTransform panel = elements.NewPanel(hud, "HealthPanel", UiTheme.Cyan);
-            Pin(panel, TopLeft, new Vector2(Margin, -Margin), new Vector2(barWidth + Padding * 2f, 124f));
+            Pin(panel, TopLeft, new Vector2(Margin, -Margin), new Vector2(BarWidth(SegmentCount) + Padding * 2f, 124f));
 
             TMP_Text title = NewText(panel, "Title", "HP", assets.HeadingFont, UiTheme.LabelSize, UiTheme.Cyan,
                 TextAlignmentOptions.Left);
@@ -104,21 +104,58 @@ namespace Game.Editor.Ui
                 TextAlignmentOptions.Right);
             Row(value.rectTransform, 14f, 46f, Padding, Padding);
 
-            var lit = new Object[SegmentCount];
-            for (int i = 0; i < SegmentCount; i++)
+            AddHealthBar(panel, assets, assets.PlayerHealthChanged, value, SegmentCount, Padding, 70f,
+                UiTheme.Green, UiTheme.Orange, UiTheme.Red);
+        }
+
+        // Between the HP and score panels, also on a 4:3 tablet, and above the wave banner.
+        private static void BuildBossPanel(Transform hud, UiElements elements, UiAssets assets)
+        {
+            const float Padding = 24f;
+
+            RectTransform panel = elements.NewPanel(hud, "BossPanel", UiTheme.Red);
+            Pin(panel, TopCenter, new Vector2(0f, -Margin), new Vector2(BarWidth(BossSegmentCount) + Padding * 2f, 92f));
+
+            TMP_Text title = NewText(panel, "Title", "BOSS", assets.HeadingFont, UiTheme.LabelSize, UiTheme.Red,
+                TextAlignmentOptions.Left);
+            Row(title.rectTransform, 8f, 34f, Padding, Padding);
+            TMP_Text value = NewText(panel, "Value", "4200 / 4200", assets.NumberFont, UiTheme.BodySize, UiTheme.Text,
+                TextAlignmentOptions.Right);
+            Row(value.rectTransform, 8f, 34f, Padding, Padding);
+
+            // Turns red at half HP, where phase 2 starts.
+            AddHealthBar(panel, assets, assets.BossHealthChanged, value, BossSegmentCount, Padding, 46f,
+                UiTheme.Orange, UiTheme.Red, UiTheme.Red);
+
+            panel.gameObject.AddComponent<CanvasGroup>();
+            SerializedWiring.Set(panel.gameObject.AddComponent<HealthBarVisibility>(), "_healthChanged", assets.BossHealthChanged);
+        }
+
+        private static float SegmentPitch => UiSpriteFactory.SegmentSize.x - UiSpriteFactory.SegmentLean + SegmentGap;
+
+        private static float BarWidth(int segments)
+        {
+            return SegmentPitch * (segments - 1) + UiSpriteFactory.SegmentSize.x;
+        }
+
+        private static void AddHealthBar(RectTransform panel, UiAssets assets, HealthChangedEventChannelSO channel,
+            TMP_Text label, int segments, float left, float top, Color healthy, Color warning, Color critical)
+        {
+            var lit = new Object[segments];
+            for (int i = 0; i < segments; i++)
             {
                 Image back = NewImage(panel, $"Segment_{i + 1}", assets.Segment, UiTheme.SegmentBack);
-                Pin(back.rectTransform, TopLeft, new Vector2(Padding + pitch * i, -70f), UiSpriteFactory.SegmentSize);
-                lit[i] = NewImage(back.transform, "Lit", assets.Segment, UiTheme.Green);
+                Pin(back.rectTransform, TopLeft, new Vector2(left + SegmentPitch * i, -top), UiSpriteFactory.SegmentSize);
+                lit[i] = NewImage(back.transform, "Lit", assets.Segment, healthy);
             }
 
             var view = panel.gameObject.AddComponent<SegmentedHealthView>();
-            SerializedWiring.Set(view, "_healthChanged", assets.PlayerHealthChanged);
+            SerializedWiring.Set(view, "_healthChanged", channel);
             SerializedWiring.Set(view, "_segments", lit);
-            SerializedWiring.Set(view, "_label", value);
-            SerializedWiring.Set(view, "_healthyColor", UiTheme.Green);
-            SerializedWiring.Set(view, "_warningColor", UiTheme.Orange);
-            SerializedWiring.Set(view, "_criticalColor", UiTheme.Red);
+            SerializedWiring.Set(view, "_label", label);
+            SerializedWiring.Set(view, "_healthyColor", healthy);
+            SerializedWiring.Set(view, "_warningColor", warning);
+            SerializedWiring.Set(view, "_criticalColor", critical);
             SerializedWiring.Set(view, "_trailColor", Color.white);
         }
 
@@ -206,6 +243,7 @@ namespace Game.Editor.Ui
             var view = banner.GetComponent<WaveBannerView>();
             SerializedWiring.Set(view, "_waveChanged", assets.WaveChanged);
             SerializedWiring.Set(view, "_waveLabel", wave);
+            SerializedWiring.Set(view, "_subtitleLabel", incoming);
         }
 
         // ---- Upgrades ----

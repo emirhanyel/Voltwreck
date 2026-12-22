@@ -13,11 +13,8 @@ MonoBehaviour:
   m_Name: Wave_05
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Waves.WaveDefinitionSO
   _entries:
-  - _enemy: {fileID: 11400000, guid: c27b3ba1aa2d8be4680ea1d2d9abfc77, type: 2}
-    _count: 15
-  - _enemy: {fileID: 11400000, guid: 47bad25eb63191840a9ed420dfc7186f, type: 2}
-    _count: 6
-  - _enemy: {fileID: 11400000, guid: 23769aeb5dadf45438f7d42e6ed7dbd9, type: 2}
-    _count: 5
+  - _enemy: {fileID: 11400000, guid: c84eb4206113e314088a9f51d397eae5, type: 2}
+    _count: 1
   _spawnInterval: 0.6
   _maxAlive: 15
+  _isBossWave: 1

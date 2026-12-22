@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Game.Core.Events;
 using Game.Editor.Upgrades;
+using Game.Gameplay.Effects;
+using Game.Gameplay.Enemies.Boss;
 using Game.UI.Popups;
 using TMPro;
 using UnityEditor;
@@ -17,6 +19,12 @@ namespace Game.Editor.Ui
         private const string FontFolder = "Assets/_Project/Art/Fonts/";
         private const string CharacterFolder = "Assets/_Project/Art/VoltwreckArt/Characters/";
         private const string DataFolder = "Assets/_Project/Data/";
+
+        /// <summary>Channel asset names shared with the boss setup menu.</summary>
+        public const string BossHealthChannelName = "BossHealthChangedChannel";
+        public const string BossDefeatedChannelName = "BossDefeatedChannel";
+        public const string SummonChannelName = "EnemySummonChannel";
+
         private const string PopupPrefabPath = "Assets/_Project/Prefabs/ScorePopup.prefab";
 
         private const string TitleFontName = "Orbitron-Black SDF";
@@ -74,6 +82,10 @@ namespace Game.Editor.Ui
             assets.UpgradeOffered = GetOrCreateChannel<UpgradeOfferedEventChannelSO>("UpgradeOfferedChannel");
             assets.UpgradeChosen = GetOrCreateChannel<IntEventChannelSO>("UpgradeChosenChannel");
             assets.UpgradePicked = GetOrCreateChannel<UpgradePickedEventChannelSO>("UpgradePickedChannel");
+            assets.BossHealthChanged = GetOrCreateChannel<HealthChangedEventChannelSO>(BossHealthChannelName);
+            assets.BossDefeated = GetOrCreateChannel<BossDefeatedEventChannelSO>(BossDefeatedChannelName);
+            assets.SummonRequested = GetOrCreateChannel<EnemySummonEventChannelSO>(SummonChannelName);
+            assets.Explosion = Require<SpriteEffectDefinitionSO>(DataFolder + "Effect_Explosion.asset");
             assets.UpgradeSet = UpgradeAssetFactory.GetOrCreateSet();
 
             UiSpriteFactory.CreateAll(assets);
@@ -105,7 +117,8 @@ namespace Game.Editor.Ui
             return Require<T>(DataFolder + name + ".asset");
         }
 
-        private static T GetOrCreateChannel<T>(string name) where T : ScriptableObject
+        /// <summary>Loads a channel from the data folder, creating it if it doesn't exist yet.</summary>
+        public static T GetOrCreateChannel<T>(string name) where T : ScriptableObject
         {
             string path = DataFolder + name + ".asset";
             T channel = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -118,7 +131,8 @@ namespace Game.Editor.Ui
             return channel;
         }
 
-        private static T Require<T>(string path) where T : Object
+        /// <summary>Loads an asset, or throws if it is missing.</summary>
+        public static T Require<T>(string path) where T : Object
         {
             T asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset == null)

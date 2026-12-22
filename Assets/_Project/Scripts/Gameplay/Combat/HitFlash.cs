@@ -35,6 +35,25 @@ namespace Game.Gameplay.Combat
             SetFlashing(false);
         }
 
+        /// <summary>
+        /// Shows the silhouette for <paramref name="seconds"/>, e.g. for a boss phase change. A flash that would end
+        /// later keeps running.
+        /// </summary>
+        public void Flash(float seconds)
+        {
+            if (_renderer == null || _flashMaterial == null)
+            {
+                return;
+            }
+
+            if (seconds > _countdown.Remaining)
+            {
+                _countdown.Start(seconds);
+            }
+
+            SetFlashing(true);
+        }
+
         private void Awake()
         {
             if (_renderer != null)
@@ -71,13 +90,7 @@ namespace Game.Gameplay.Combat
 
         private void OnDamaged(float amount)
         {
-            if (_renderer == null || _flashMaterial == null)
-            {
-                return;
-            }
-
-            _countdown.Start(_duration);
-            SetFlashing(true);
+            Flash(_duration);
         }
 
         private void SetFlashing(bool flashing)

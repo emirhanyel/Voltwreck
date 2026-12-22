@@ -1,4 +1,6 @@
 using Game.Core.Events;
+using Game.Gameplay.Effects;
+using Game.Gameplay.Enemies.Boss;
 using Game.Gameplay.Upgrades;
 using Game.UI.Popups;
 using TMPro;
@@ -47,7 +49,12 @@ namespace Game.Editor.Ui
         public IntEventChannelSO UpgradeChosen { get; set; }
         public UpgradePickedEventChannelSO UpgradePicked { get; set; }
 
+        public HealthChangedEventChannelSO BossHealthChanged { get; set; }
+        public BossDefeatedEventChannelSO BossDefeated { get; set; }
+        public EnemySummonEventChannelSO SummonRequested { get; set; }
+
         // Data
+        public SpriteEffectDefinitionSO Explosion { get; set; }
         public UpgradeSetSO UpgradeSet { get; set; }
 
         // Prefabs

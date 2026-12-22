@@ -35,6 +35,9 @@ namespace Game.Gameplay.Waves
     /// -> last wave cleared -> Finished.
     /// Wave completion is only checked in Tick, never inside NotifyEnemyDied, so state changes happen at
     /// one predictable point in the frame. At most one enemy spawns per Tick.
+    /// Extra enemies (the boss's summons) join the wave with <see cref="NotifyEnemyAdded"/>.
+    /// An enemy that can't be spawned is dropped, except in a boss wave: there it blocks the wave for good, so a
+    /// missing boss never counts as a win.
     /// Allocates only when a wave's queue grows past its largest size so far.
     /// </remarks>
     public sealed class WaveScheduler
@@ -110,6 +113,9 @@ namespace Game.Gameplay.Waves
         /// <summary>Enemies of the current wave spawned and not yet reported dead.</summary>
         public int AliveCount { get; private set; }
 
+        /// <summary>True when the current boss wave can never be cleared, because its boss couldn't be spawned.</summary>
+        public bool IsBlocked { get; private set; }
+
         /// <summary>Enemies of the current wave not spawned yet.</summary>
         public int RemainingToSpawn => _queue.Count - _queueHead;
 
@@ -162,6 +168,18 @@ namespace Game.Gameplay.Waves
             }
         }
 
+        /// <summary>
+        /// Counts an enemy spawned outside the wave's queue, so the wave also waits for its death. Report the death
+        /// like any other. Ignored unless a wave is running.
+        /// </summary>
+        public void NotifyEnemyAdded()
+        {
+            if (Phase == WavePhase.Spawning)
+            {
+                AliveCount++;
+            }
+        }
+
         private void TickSpawning(float deltaTime)
         {
             WaveSpec wave = _waves[CurrentWaveIndex];
@@ -176,7 +194,7 @@ namespace Game.Gameplay.Waves
                 return;
             }
 
-            if (AliveCount == 0)
+            if (AliveCount == 0 && !IsBlocked)
             {
                 CompleteWave();
             }
@@ -187,6 +205,7 @@ namespace Game.Gameplay.Waves
             CurrentWaveIndex = index;
             AliveCount = 0;
             BuildQueue(_waves[index]);
+            IsBlocked = _waves[index].IsBossWave && RemainingToSpawn == 0;
             Phase = WavePhase.Spawning;
 
             // Raised before the first spawn, so listeners see the new wave before its enemies.
@@ -207,6 +226,10 @@ namespace Game.Gameplay.Waves
             if (_handler.TrySpawn(enemy))
             {
                 AliveCount++;
+            }
+            else if (wave.IsBossWave)
+            {
+                IsBlocked = true;
             }
 
             _spawnTimer.Start(wave.SpawnInterval);

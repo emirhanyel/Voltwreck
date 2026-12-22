@@ -72,6 +72,17 @@ namespace Game.Gameplay.Weapons
                 Quaternion.Euler(0f, 0f, angle));
         }
 
+        /// <summary>True while flying.</summary>
+        internal bool IsFlying => _isActive;
+
+        /// <summary>Sets what it hits from code, for EditMode tests (Awake doesn't run there).</summary>
+        internal void Configure(LayerMask hitMask, float radius)
+        {
+            _hitMask = hitMask;
+            _radius = radius;
+            BuildContactFilter();
+        }
+
         private void Awake()
         {
             BuildContactFilter();
@@ -84,12 +95,15 @@ namespace Game.Gameplay.Weapons
 
         private void Update()
         {
-            if (!_isActive)
+            if (_isActive)
             {
-                return;
+                Step(Time.deltaTime);
             }
+        }
 
-            float deltaTime = Time.deltaTime;
+        /// <summary>One frame of flight: checks the path ahead, then moves.</summary>
+        internal void Step(float deltaTime)
+        {
             Vector3 current = transform.position;
             Vector2 origin = current;
             float step = ProjectileMotion.StepDistance(_speed, deltaTime);

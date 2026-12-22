@@ -14,6 +14,9 @@ namespace Game.Gameplay.Combat
         /// <summary>The model, or null before <see cref="Initialize"/>.</summary>
         public HealthModel Model { get; private set; }
 
+        /// <summary>While true, damage is ignored. Set on the player once the run is won.</summary>
+        public bool IsInvulnerable { get; set; }
+
         /// <summary>Raised with the damage applied. Forwarded from the model.</summary>
         public event Action<float> Damaged;
 
@@ -39,7 +42,10 @@ namespace Game.Gameplay.Combat
         /// <inheritdoc />
         public void TakeDamage(float amount)
         {
-            Model?.TakeDamage(amount);
+            if (!IsInvulnerable)
+            {
+                Model?.TakeDamage(amount);
+            }
         }
 
         /// <summary>Back to full HP; see <see cref="HealthModel.ResetToFull"/>.</summary>

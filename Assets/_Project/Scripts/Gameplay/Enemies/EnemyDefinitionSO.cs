@@ -4,10 +4,11 @@ namespace Game.Gameplay.Enemies
 {
     /// <summary>
     /// Designer-tuned data for one enemy type. Read to build <see cref="EnemyStats"/>; runtime
-    /// modifiers (elites, difficulty) change those stats, never this asset.
+    /// modifiers (elites, difficulty) change those stats, never this asset. Not sealed: the boss adds its own
+    /// numbers in <see cref="Boss.BossConfigSO"/>.
     /// </summary>
     [CreateAssetMenu(fileName = "EnemyDefinition", menuName = "Voltwreck/Enemy Definition")]
-    public sealed class EnemyDefinitionSO : ScriptableObject
+    public class EnemyDefinitionSO : ScriptableObject
     {
         [Header("Health")]
         [Tooltip("Hit points at spawn.")]

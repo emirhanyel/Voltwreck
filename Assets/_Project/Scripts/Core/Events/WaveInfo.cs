@@ -9,8 +9,10 @@ namespace Game.Core.Events
         /// <summary>Creates the payload.</summary>
         /// <param name="number">The wave that started, 1-based (1 = first wave).</param>
         /// <param name="total">Number of waves in the run.</param>
-        public WaveInfo(int number, int total)
+        /// <param name="isBoss">Whether it is a boss wave.</param>
+        public WaveInfo(int number, int total, bool isBoss = false)
         {
+            IsBoss = isBoss;
             Number = number;
             Total = total;
         }
@@ -20,5 +22,8 @@ namespace Game.Core.Events
 
         /// <summary>Number of waves in the run.</summary>
         public int Total { get; }
+
+        /// <summary>Whether this is a boss wave.</summary>
+        public bool IsBoss { get; }
     }
 }

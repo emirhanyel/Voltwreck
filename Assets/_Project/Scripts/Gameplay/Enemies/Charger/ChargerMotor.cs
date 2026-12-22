@@ -12,7 +12,7 @@ namespace Game.Gameplay.Enemies
     /// no wall between it and the player.
     /// </summary>
     /// <remarks>
-    /// Walls are detected with <c>Rigidbody2D.Cast</c> ahead of the dash instead of OnCollisionEnter2D: the cast also sees a wall it already touches
+    /// Walls are detected with a <see cref="DashWallProbe"/> ahead of the dash instead of OnCollisionEnter2D: the cast also sees a wall it already touches
     /// when the dash starts (Enter wouldn't fire again), and it stops the dash before the physics solver
     /// turns a shallow hit into a slide along the wall. It sweeps the body's own collider shape, so no
     /// radius is duplicated here. A hit on the player is reported by <see cref="ContactDamage.DamageDealt"/>
@@ -22,9 +22,6 @@ namespace Game.Gameplay.Enemies
     [DisallowMultipleComponent]
     public sealed class ChargerMotor : MonoBehaviour, IEnemyBehaviour, IFacingSource
     {
-        // Enough to find a facing wall when the sweep touches several colliders.
-        private const int MaxWallHits = 4;
-
         [SerializeField] private ChargerConfigSO _config;
 
         [Tooltip("Wind-up and dash visual.")]
@@ -36,10 +33,9 @@ namespace Game.Gameplay.Enemies
         [Tooltip("Layers that end a dash (the Wall layer).")]
         [SerializeField] private LayerMask _wallMask;
 
-        private readonly RaycastHit2D[] _wallHits = new RaycastHit2D[MaxWallHits];
-        private ContactFilter2D _wallFilter;
         private Rigidbody2D _body;
         private EnemyNavigator _navigator;
+        private DashWallProbe _wallProbe;
         private ChargerBrain _brain;
         private Stat _moveSpeed;
         private Stat _acceleration;
@@ -88,9 +84,7 @@ namespace Game.Gameplay.Enemies
             _baseContactDamage = stats.ContactDamage;
             _brain = _config.CreateBrain();
 
-            _wallFilter = new ContactFilter2D();
-            _wallFilter.SetLayerMask(_wallMask);
-            _wallFilter.useTriggers = false;
+            _wallProbe = new DashWallProbe(_body, _wallMask);
 
             _contactDamage.DamageDealt -= OnDamageDealt;
             _contactDamage.DamageDealt += OnDamageDealt;
@@ -158,7 +152,8 @@ namespace Game.Gameplay.Enemies
             _navigator.UpdateNavigation(targetPosition, deltaTime);
 
             ChargerPhase previous = _brain.Phase;
-            bool interrupted = previous == ChargerPhase.Dash && (_hitTargetThisDash || IsWallAhead(deltaTime));
+            bool interrupted = previous == ChargerPhase.Dash
+                && (_hitTargetThisDash || _wallProbe.IsWallAhead(_brain.DashDirection, _config.DashSpeed * deltaTime));
             ChargerPhase phase = _brain.Tick(deltaTime, toTarget, interrupted, _navigator.HasClearPath);
 
             if (phase != previous)
@@ -211,24 +206,6 @@ namespace Game.Gameplay.Enemies
                 default: // WindUp, Recover: brake to a stop
                     return ChaserSteering.Steer(_body.linearVelocity, Vector2.zero, _config.BrakeAcceleration, deltaTime);
             }
-        }
-
-        private bool IsWallAhead(float deltaTime)
-        {
-            Vector2 direction = _brain.DashDirection;
-            float distance = _config.DashSpeed * deltaTime + Physics2D.defaultContactOffset;
-            int count = _body.Cast(direction, _wallFilter, _wallHits, distance);
-
-            for (int i = 0; i < count; i++)
-            {
-                // Only walls facing the dash count; one touched from behind doesn't block it.
-                if (Vector2.Dot(_wallHits[i].normal, direction) < 0f)
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private void OnDamageDealt()

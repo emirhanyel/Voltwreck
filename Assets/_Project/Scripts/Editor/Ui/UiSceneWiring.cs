@@ -1,4 +1,6 @@
 using Game.Gameplay.Cameras;
+using Game.Gameplay.Effects;
+using Game.Gameplay.Enemies.Boss;
 using Game.Gameplay.Flow;
 using Game.Gameplay.Input;
 using Game.Gameplay.Player;
@@ -12,11 +14,13 @@ using UnityEngine.EventSystems;
 
 namespace Game.Editor.Ui
 {
-    /// <summary>Connects the scene's existing objects to the new channels and adds the upgrade manager and
-    /// the world-space popup pool.</summary>
+    /// <summary>Connects the scene's existing objects to the new channels and adds the upgrade manager, the
+    /// boss's death sequence and the world-space popup pool.</summary>
     internal static class UiSceneWiring
     {
         private const string PopupsName = "ScorePopups";
+        private const string WreckName = "BossWreck";
+        private const int WreckSortingOrder = 1; // like the boss: above enemies, below explosions
 
         /// <summary>Wires the open scene. Safe to run repeatedly.</summary>
         public static void Apply(UiAssets assets)
@@ -34,6 +38,7 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(waves, "_waveCleared", assets.WaveCleared);
 
             WireUpgrades(manager, assets);
+            WireBoss(manager, waves, assets);
 
             GameObject camera = Find<CameraFollow>().gameObject;
             if (!camera.TryGetComponent(out ArenaEdgePublisher publisher))
@@ -64,6 +69,40 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(pool, "_prefab", assets.ScorePopupPrefab);
             SerializedWiring.Set(spawner, "_pool", pool);
             SerializedWiring.Set(spawner, "_enemyKilled", assets.EnemyKilled);
+        }
+
+        private static void WireBoss(GameManager manager, WaveSpawner waves, UiAssets assets)
+        {
+            var player = Find<PlayerController>();
+            SerializedWiring.Set(manager, "_bossDefeated", assets.BossDefeated);
+            SerializedWiring.Set(waves, "_summonRequested", assets.SummonRequested);
+            SerializedWiring.Set(player, "_bossDefeated", assets.BossDefeated);
+
+            // Next to the normal explosions, and with the same effect pool.
+            ImpactEffects effects = Find<ImpactEffects>();
+            if (!effects.TryGetComponent(out BossDeathSequence death))
+            {
+                death = effects.gameObject.AddComponent<BossDeathSequence>();
+            }
+
+            Transform wreck = effects.transform.Find(WreckName);
+            if (wreck == null)
+            {
+                wreck = new GameObject(WreckName, typeof(SpriteRenderer)).transform;
+                wreck.SetParent(effects.transform, false);
+            }
+
+            // The material every character uses, so the copy is lit like the boss.
+            var renderer = wreck.GetComponent<SpriteRenderer>();
+            renderer.sharedMaterial = player.GetComponentInChildren<SpriteRenderer>(true).sharedMaterial;
+            renderer.sortingOrder = WreckSortingOrder;
+            renderer.enabled = false;
+
+            SerializedWiring.Set(death, "_bossDefeated", assets.BossDefeated);
+            SerializedWiring.Set(death, "_pool", SerializedWiring.Get<SpriteEffectPool>(effects, "_pool"));
+            SerializedWiring.Set(death, "_explosion", assets.Explosion);
+            SerializedWiring.Set(death, "_shake", Find<CameraShake>());
+            SerializedWiring.Set(death, "_wreck", renderer);
         }
 
         private static void WireUpgrades(GameManager manager, UiAssets assets)

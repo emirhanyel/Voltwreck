@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Game.Core.Events;
 using Game.Editor.Ui;
+using Game.Gameplay.Enemies.Boss;
 using Game.Gameplay.Upgrades;
 using Game.UI.Hud;
 using Game.UI.Popups;
@@ -105,6 +106,56 @@ namespace Game.Tests.EditMode.EditorTools
             {
                 Assert.AreEqual(graphic.name == "PauseButton", graphic.raycastTarget, graphic.name);
             }
+        }
+
+        [Test]
+        public void Wiring_Twice_AddsOneBossDeathSequence()
+        {
+            UiSceneWiring.Apply(_assets);
+            UiSceneWiring.Apply(_assets);
+
+            BossDeathSequence[] found = Object.FindObjectsByType<BossDeathSequence>(FindObjectsSortMode.None);
+            Assert.AreEqual(1, found.Length);
+            Assert.AreEqual(1, found[0].GetComponentsInChildren<SpriteRenderer>(true).Length);
+        }
+
+        // Canvas widths of the 1920 x 1080 reference with match 0.5.
+        [TestCase(2147f, TestName = "BossPanel_FitsBetweenTheOtherPanels(20:9)")]
+        [TestCase(1967f, TestName = "BossPanel_FitsBetweenTheOtherPanels(20:9 with notch insets)")]
+        [TestCase(1920f, TestName = "BossPanel_FitsBetweenTheOtherPanels(16:9)")]
+        [TestCase(1662f, TestName = "BossPanel_FitsBetweenTheOtherPanels(4:3)")]
+        public void BossPanel_FitsBetweenTheOtherPanels(float width)
+        {
+            const float MinGap = 20f;
+            RectTransform health = HudPanel("HealthPanel");
+            RectTransform boss = HudPanel("BossPanel");
+            RectTransform score = HudPanel("ScorePanel");
+            RectTransform banner = HudPanel("WaveBanner");
+
+            float bossLeft = (width - boss.sizeDelta.x) * 0.5f;
+            float healthRight = health.anchoredPosition.x + health.sizeDelta.x;
+            float scoreLeft = width + score.anchoredPosition.x - score.sizeDelta.x;
+
+            Assert.Greater(bossLeft - healthRight, MinGap);
+            Assert.Greater(scoreLeft - (bossLeft + boss.sizeDelta.x), MinGap);
+            Assert.GreaterOrEqual(boss.anchoredPosition.y - boss.sizeDelta.y, banner.anchoredPosition.y, "banner overlap");
+        }
+
+        [TestCase(4, false, "WAVE 4", "INCOMING")]
+        [TestCase(5, true, "WAVE 5", "BOSS")]
+        public void WaveBanner_AnnouncesTheBoss(int number, bool isBoss, string wave, string subtitle)
+        {
+            WaveBannerView banner = _canvas.GetComponentInChildren<WaveBannerView>(true);
+
+            banner.Show(new WaveInfo(number, 5, isBoss));
+
+            Assert.AreEqual(wave, banner.transform.Find("Wave").GetComponent<TMP_Text>().text);
+            Assert.AreEqual(subtitle, banner.transform.Find("Incoming").GetComponent<TMP_Text>().text);
+        }
+
+        private RectTransform HudPanel(string name)
+        {
+            return (RectTransform)_canvas.Find("Hud/" + name);
         }
 
         [Test]

@@ -60,6 +60,21 @@ namespace Game.Editor.Ui
             Edit(target, field, property => property.stringValue = value);
         }
 
+        /// <summary>Reads an object reference; throws when the field was renamed.</summary>
+        public static T Get<T>(Object target, string field) where T : Object
+        {
+            using (var serialized = new SerializedObject(target))
+            {
+                SerializedProperty property = serialized.FindProperty(field);
+                if (property == null)
+                {
+                    throw new InvalidOperationException($"{target.GetType().Name} has no serialized field '{field}'.");
+                }
+
+                return property.objectReferenceValue as T;
+            }
+        }
+
         private static void Edit(Object target, string field, Action<SerializedProperty> edit)
         {
             using (var serialized = new SerializedObject(target))

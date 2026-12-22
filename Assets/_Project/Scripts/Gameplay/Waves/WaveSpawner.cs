@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core.Events;
 using Game.Gameplay.Enemies;
+using Game.Gameplay.Enemies.Boss;
 using UnityEngine;
 
 namespace Game.Gameplay.Waves
@@ -15,6 +16,8 @@ namespace Game.Gameplay.Waves
     /// Wave 1 begins the first time the game is Playing, not on load, so nothing happens behind the main menu.
     /// Ticks with <c>Time.deltaTime</c> (scaled), so it freezes whenever the game flow sets time scale 0
     /// (Game Over, pause, upgrade pick). It stops for good when the run ends.
+    /// Ticks in LateUpdate, after every kill of the frame, so a win is reported in the frame it happens.
+    /// Summons requested by the boss join the running wave.
     /// Every enemy kill counts as a wave enemy: don't run another spawner (e.g. DebugEnemySpawner) alongside it.
     /// </remarks>
     [DisallowMultipleComponent]
@@ -45,6 +48,9 @@ namespace Game.Gameplay.Waves
         [SerializeField] private RunEndedEventChannelSO _runEnded;
         [SerializeField] private GamePhaseChangedEventChannelSO _phaseChanged;
 
+        [Tooltip("Raised by the boss to summon enemies. Optional: without it there are no summons.")]
+        [SerializeField] private EnemySummonEventChannelSO _summonRequested;
+
         [Header("Raises")]
         [SerializeField] private WaveChangedEventChannelSO _waveChanged;
         [SerializeField] private VoidEventChannelSO _allWavesCleared;
@@ -54,12 +60,29 @@ namespace Game.Gameplay.Waves
         private readonly Dictionary<EnemyDefinitionSO, EnemyPool> _poolsByDefinition =
             new Dictionary<EnemyDefinitionSO, EnemyPool>();
 
+        private WaveSpec[] _waves;
         private WaveScheduler _scheduler;
         private Vector2[] _pointPositions;
         private System.Random _pointRandom;
         private bool _isRunning;
 
+        /// <summary>The wave logic, or null if the setup failed.</summary>
+        internal WaveScheduler Scheduler => _scheduler;
+
+        /// <summary>The error for a boss wave whose boss can't be spawned.</summary>
+        internal static string MissingBossMessage(int waveNumber)
+        {
+            return $"Wave {waveNumber} can't spawn its boss, so it can't be won. "
+                + "Run Voltwreck > Enemies > Set Up Boss, then save the scene.";
+        }
+
         private void Awake()
+        {
+            Initialize();
+        }
+
+        /// <summary>Checks the setup and builds the scheduler. EditMode tests call it, because Awake doesn't run there.</summary>
+        internal void Initialize()
         {
             if (_waveSet == null || _player == null || _spawnPoints == null || _spawnPoints.Length == 0
                 || Array.IndexOf(_spawnPoints, null) >= 0 || _pools == null
@@ -73,18 +96,18 @@ namespace Game.Gameplay.Waves
 
             BuildPoolMap();
 
-            WaveSpec[] waves = _waveSet.CreateSpecs();
-            if (waves.Length == 0)
+            _waves = _waveSet.CreateSpecs();
+            if (_waves.Length == 0)
             {
                 Debug.LogError($"{nameof(WaveSpawner)} on '{name}': wave set '{_waveSet.name}' has no waves.", this);
                 enabled = false;
                 return;
             }
 
-            CheckEveryEnemyHasAPool(waves);
+            CheckEveryEnemyHasAPool(_waves);
 
             int seed = _seed != 0 ? _seed : Environment.TickCount;
-            _scheduler = new WaveScheduler(waves, _waveSet.IntermissionSeconds, seed, this,
+            _scheduler = new WaveScheduler(_waves, _waveSet.IntermissionSeconds, seed, this,
                 _waveSet.ClearDelaySeconds);
             _pointRandom = new System.Random(unchecked(seed * 31 + 1)); // independent of the spawn order
             _pointPositions = new Vector2[_spawnPoints.Length];
@@ -103,6 +126,10 @@ namespace Game.Gameplay.Waves
             _enemyKilled.OnEventRaised += OnEnemyKilled;
             _runEnded.OnEventRaised += OnRunEnded;
             _phaseChanged.OnEventRaised += OnPhaseChanged;
+            if (_summonRequested != null)
+            {
+                _summonRequested.OnEventRaised += OnSummonRequested;
+            }
         }
 
         private void OnDisable()
@@ -118,9 +145,13 @@ namespace Game.Gameplay.Waves
             _enemyKilled.OnEventRaised -= OnEnemyKilled;
             _runEnded.OnEventRaised -= OnRunEnded;
             _phaseChanged.OnEventRaised -= OnPhaseChanged;
+            if (_summonRequested != null)
+            {
+                _summonRequested.OnEventRaised -= OnSummonRequested;
+            }
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             if (_isRunning)
             {
@@ -131,9 +162,26 @@ namespace Game.Gameplay.Waves
         /// <inheritdoc />
         public bool TrySpawn(EnemyDefinitionSO enemy)
         {
+            if (Spawn(enemy) != null)
+            {
+                return true;
+            }
+
+            // Other missing enemies were reported once in Awake.
+            int wave = _scheduler.CurrentWaveIndex;
+            if (_waves[wave].IsBossWave)
+            {
+                Debug.LogError(MissingBossMessage(wave + 1), this);
+            }
+
+            return false;
+        }
+
+        private Enemy Spawn(EnemyDefinitionSO enemy)
+        {
             if (enemy == null || !_poolsByDefinition.TryGetValue(enemy, out EnemyPool pool))
             {
-                return false; // already reported in Awake
+                return null;
             }
 
             for (int i = 0; i < _spawnPoints.Length; i++)
@@ -142,13 +190,25 @@ namespace Game.Gameplay.Waves
             }
 
             int index = SpawnPointPicker.Pick(_pointPositions, _player.position, _minSpawnDistance, _pointRandom);
-            if (index < 0)
+            return index < 0 ? null : pool.Spawn(_pointPositions[index], _player);
+        }
+
+        private void OnSummonRequested(EnemySummonRequest request)
+        {
+            if (!_isRunning)
             {
-                return false;
+                return;
             }
 
-            pool.Spawn(_pointPositions[index], _player);
-            return true;
+            Enemy enemy = Spawn(request.Definition);
+            if (enemy == null)
+            {
+                Debug.LogError($"{nameof(WaveSpawner)} on '{name}' has no pool for a summoned enemy; check the boss config.", this);
+                return;
+            }
+
+            _scheduler.NotifyEnemyAdded();
+            request.OnSpawned?.Invoke(enemy);
         }
 
         private void OnPhaseChanged(GamePhase phase)
@@ -163,7 +223,7 @@ namespace Game.Gameplay.Waves
 
         private void OnWaveStarted(int index)
         {
-            _waveChanged.Raise(new WaveInfo(index + 1, _scheduler.TotalWaves));
+            _waveChanged.Raise(new WaveInfo(index + 1, _scheduler.TotalWaves, _waves[index].IsBossWave));
         }
 
         private void OnWaveCleared(int index)
@@ -211,10 +271,34 @@ namespace Game.Gameplay.Waves
             }
         }
 
+        private bool HasAllPools(WaveSpec wave)
+        {
+            for (int e = 0; e < wave.Entries.Count; e++)
+            {
+                EnemyDefinitionSO enemy = wave.Entries[e].Enemy;
+                if (wave.Entries[e].Count > 0 && (enemy == null || !_poolsByDefinition.ContainsKey(enemy)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private void CheckEveryEnemyHasAPool(WaveSpec[] waves)
         {
             for (int w = 0; w < waves.Length; w++)
             {
+                if (waves[w].IsBossWave)
+                {
+                    if (waves[w].TotalCount == 0 || !HasAllPools(waves[w]))
+                    {
+                        Debug.LogError(MissingBossMessage(w + 1), this);
+                    }
+
+                    continue;
+                }
+
                 IReadOnlyList<WaveEntry> entries = waves[w].Entries;
                 for (int e = 0; e < entries.Count; e++)
                 {

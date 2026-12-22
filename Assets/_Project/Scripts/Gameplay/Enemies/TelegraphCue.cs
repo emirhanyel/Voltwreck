@@ -28,6 +28,7 @@ namespace Game.Gameplay.Enemies
         [SerializeField, Min(1f)] private float _peakScale = 1.25f;
 
         private Color _baseColor;
+        private Color _originalColor;
         private Vector3 _baseScale;
         private bool _canScale;
         private float _lastProgress = -1f;
@@ -42,10 +43,7 @@ namespace Game.Gameplay.Enemies
             }
 
             _lastProgress = progress;
-            if (_renderer != null)
-            {
-                _renderer.color = Color.LerpUnclamped(_baseColor, _telegraphColor, progress);
-            }
+            ApplyColor();
 
             if (_canScale)
             {
@@ -59,11 +57,33 @@ namespace Game.Gameplay.Enemies
             SetProgress(0f);
         }
 
+        /// <summary>Changes the color shown without a cue, e.g. for the boss's second phase.</summary>
+        public void SetBaseColor(Color color)
+        {
+            _baseColor = color;
+            ApplyColor();
+        }
+
+        /// <summary>Back to the prefab's own color.</summary>
+        public void ResetBaseColor()
+        {
+            SetBaseColor(_originalColor);
+        }
+
+        private void ApplyColor()
+        {
+            if (_renderer != null)
+            {
+                _renderer.color = Color.LerpUnclamped(_baseColor, _telegraphColor, Mathf.Max(0f, _lastProgress));
+            }
+        }
+
         private void Awake()
         {
             if (_renderer != null)
             {
-                _baseColor = _renderer.color;
+                _originalColor = _renderer.color;
+                _baseColor = _originalColor;
             }
 
             _canScale = IsSafeToScale(_visual);

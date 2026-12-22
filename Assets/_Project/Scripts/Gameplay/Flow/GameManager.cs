@@ -1,5 +1,6 @@
 using Game.Core.Events;
 using Game.Gameplay.Effects;
+using Game.Gameplay.Enemies.Boss;
 using Game.Gameplay.Scoring;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,7 +19,10 @@ namespace Game.Gameplay.Flow
     /// so by then all UI listeners have subscribed and receive the initial score of 0 and the first phase.
     /// Both "restart" and "back to menu" reload the scene, which gives a fresh run for free. A static flag
     /// tells the reloaded scene whether to open the menu or play at once.
+    /// Death and win are collected in a <see cref="RunOutcomeLatch"/> and decided in LateUpdate. The execution order
+    /// runs that after the WaveSpawner's LateUpdate, which reports a cleared last wave.
     /// </remarks>
+    [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class GameManager : MonoBehaviour
     {
@@ -37,6 +41,8 @@ namespace Game.Gameplay.Flow
         [SerializeField] private HealthChangedEventChannelSO _playerHealthChanged;
         [Tooltip("Raised by the WaveSpawner after the last wave. Optional: without it a run can only be lost.")]
         [SerializeField] private VoidEventChannelSO _allWavesCleared;
+        [Tooltip("Raised by the boss when it dies: the run is won, and its death plays before the panel. Optional.")]
+        [SerializeField] private BossDefeatedEventChannelSO _bossDefeated;
         [Tooltip("Raised by the ApplicationFocusRelay when the app loses focus or is backgrounded.")]
         [SerializeField] private VoidEventChannelSO _focusLost;
         [Tooltip("Raised by the HUD pause button and by Android back. Optional: without it neither does anything.")]
@@ -68,6 +74,7 @@ namespace Game.Gameplay.Flow
         // Static: survives the scene reload, so a restart can skip the menu.
         private static bool _skipMenuOnNextLoad;
 
+        private readonly RunOutcomeLatch _outcome = new RunOutcomeLatch();
         private ScoreModel _score;
         private GameFlow _flow;
         private bool _isReloading;
@@ -132,6 +139,11 @@ namespace Game.Gameplay.Flow
                 _allWavesCleared.OnEventRaised += OnAllWavesCleared;
             }
 
+            if (_bossDefeated != null)
+            {
+                _bossDefeated.OnEventRaised += OnBossDefeated;
+            }
+
             if (_pauseRequested != null)
             {
                 _pauseRequested.OnEventRaised += OnPauseRequested;
@@ -167,6 +179,11 @@ namespace Game.Gameplay.Flow
             if (_allWavesCleared != null)
             {
                 _allWavesCleared.OnEventRaised -= OnAllWavesCleared;
+            }
+
+            if (_bossDefeated != null)
+            {
+                _bossDefeated.OnEventRaised -= OnBossDefeated;
             }
 
             if (_pauseRequested != null)
@@ -206,11 +223,20 @@ namespace Game.Gameplay.Flow
             _flow.Tick(Time.deltaTime);
         }
 
-        // LateUpdate: after every kill of this frame, so the hit-stop length doesn't depend on
-        // which object Unity happens to update first.
+        // LateUpdate: after every kill of this frame, so neither the outcome nor the hit-stop length depends
+        // on which object Unity happens to update first.
         private void LateUpdate()
         {
             _flow.TickHitStop(Time.unscaledDeltaTime);
+            switch (_outcome.Resolve(Time.deltaTime))
+            {
+                case RunOutcome.Won:
+                    _flow.HandleAllWavesCleared();
+                    break;
+                case RunOutcome.Lost:
+                    _flow.HandlePlayerDied();
+                    break;
+            }
         }
 
         private void OnDestroy()
@@ -230,7 +256,7 @@ namespace Game.Gameplay.Flow
 
         private void OnPlayerDied()
         {
-            _flow.HandlePlayerDied();
+            _outcome.ReportDeath();
         }
 
         private void OnFocusLost()
@@ -260,7 +286,12 @@ namespace Game.Gameplay.Flow
 
         private void OnAllWavesCleared()
         {
-            _flow.HandleAllWavesCleared();
+            _outcome.ReportWin();
+        }
+
+        private void OnBossDefeated(BossDefeatedInfo info)
+        {
+            _outcome.ReportWin(info.Seconds);
         }
 
         private void OnPlayRequested()
