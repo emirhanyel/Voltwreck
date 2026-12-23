@@ -4,6 +4,8 @@
 
 Voltwreck is a 2D top-down arena shooter I'm developing with Unity. You fight your way through waves of hostile robots in a closed arena.
 
+![Voltwreck gameplay](docs/media/gameplay.gif)
+
 My main goal with this project is to build a complete game from scratch while improving my skills in game programming, software architecture and performance optimization.
 
 ## Gameplay
