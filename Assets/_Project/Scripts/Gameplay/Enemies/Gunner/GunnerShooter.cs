@@ -94,7 +94,7 @@ namespace Game.Gameplay.Enemies
             if (fire)
             {
                 // Read after the cue has reset the visual's scale, which also moves the muzzle.
-                Vector2 origin = ShotOrigin();
+                Vector2 origin = MuzzleOrigin.Resolve(transform.position, _muzzle, _wallMask);
 
                 // Aimed at where the target is now, at the end of the telegraph.
                 _launchChannel.Raise(new ProjectileLaunchRequest(
@@ -104,20 +104,6 @@ namespace Game.Gameplay.Enemies
                     _config.ProjectileLifetime,
                     _config.ProjectileDamage));
             }
-        }
-
-        private Vector2 ShotOrigin()
-        {
-            Vector2 center = transform.position;
-            if (_muzzle == null)
-            {
-                return center;
-            }
-
-            // The gun tip reaches past the collider, so up against a thin wall it can be on the far side.
-            // Starting from the center instead makes the bullet hit that wall.
-            Vector2 muzzle = _muzzle.position;
-            return Physics2D.Linecast(center, muzzle, _wallMask) ? center : muzzle;
         }
 
         // Editor-only: fills in references found on this object and its children.

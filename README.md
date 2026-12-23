@@ -80,7 +80,7 @@ For Android, switch platform to Android and run **Voltwreck > Apply Android Sett
 
 ## Testing
 
-I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (650+ tests).
+I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (720+ tests).
 
 To run the tests, set the `UNITY_PATH` environment variable and execute the appropriate command.
 
@@ -111,6 +111,8 @@ This is a personal project I'm developing in my spare time.
 I occasionally use Claude Code to explore different implementation approaches, review code and help troubleshoot issues during development.
 
 The UI is built from code: run Voltwreck > Rebuild UI in the Editor to regenerate the canvas, panels and 9-slice sprites.
+
+The art is applied from code too: Voltwreck > Art > Apply Volt Lab sets up the sprites, prefabs and arena theme.
 
 ## Author
 

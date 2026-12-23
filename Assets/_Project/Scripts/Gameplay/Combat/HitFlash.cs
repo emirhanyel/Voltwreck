@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Game.Gameplay.Combat
 {
     /// <summary>
-    /// Turns the sprite into a white silhouette for a moment when <see cref="Health"/> takes damage,
-    /// by swapping the renderer's shared material.
+    /// Turns the sprites into a silhouette for a moment when <see cref="Health"/> takes damage,
+    /// by swapping the renderers' shared material.
     /// </summary>
     /// <remarks>
     /// Only shared materials are swapped: <c>renderer.material</c> would clone the material per enemy, and a
@@ -16,7 +16,8 @@ namespace Game.Gameplay.Combat
     public sealed class HitFlash : MonoBehaviour
     {
         [SerializeField] private Health _health;
-        [SerializeField] private SpriteRenderer _renderer;
+        [Tooltip("Every sprite that flashes, e.g. the player's hull and turret.")]
+        [SerializeField] private SpriteRenderer[] _renderers;
 
         [Tooltip("Shared white-silhouette material (M_SpriteFlash).")]
         [SerializeField] private Material _flashMaterial;
@@ -25,7 +26,7 @@ namespace Game.Gameplay.Combat
         [SerializeField, Min(0f)] private float _duration = 0.08f;
 
         private readonly Countdown _countdown = new Countdown();
-        private Material _normalMaterial;
+        private Material[] _normalMaterials;
         private bool _isFlashing;
 
         /// <summary>Ends any flash and restores the normal material. Call when a pooled object respawns.</summary>
@@ -41,7 +42,7 @@ namespace Game.Gameplay.Combat
         /// </summary>
         public void Flash(float seconds)
         {
-            if (_renderer == null || _flashMaterial == null)
+            if (_renderers == null || _flashMaterial == null)
             {
                 return;
             }
@@ -54,12 +55,17 @@ namespace Game.Gameplay.Combat
             SetFlashing(true);
         }
 
+        /// <summary>Sets the references from code, for EditMode tests.</summary>
+        internal void Configure(SpriteRenderer[] renderers, Material flashMaterial)
+        {
+            _renderers = renderers;
+            _flashMaterial = flashMaterial;
+            SaveNormalMaterials();
+        }
+
         private void Awake()
         {
-            if (_renderer != null)
-            {
-                _normalMaterial = _renderer.sharedMaterial;
-            }
+            SaveNormalMaterials();
         }
 
         private void OnEnable()
@@ -95,20 +101,41 @@ namespace Game.Gameplay.Combat
 
         private void SetFlashing(bool flashing)
         {
-            if (_isFlashing == flashing || _renderer == null)
+            if (_isFlashing == flashing || _normalMaterials == null)
             {
                 return;
             }
 
             _isFlashing = flashing;
-            _renderer.sharedMaterial = flashing ? _flashMaterial : _normalMaterial;
+            for (int i = 0; i < _normalMaterials.Length; i++)
+            {
+                if (_renderers[i] != null)
+                {
+                    _renderers[i].sharedMaterial = flashing ? _flashMaterial : _normalMaterials[i];
+                }
+            }
+        }
+
+        // One array per object, once. The renderers may use different materials.
+        private void SaveNormalMaterials()
+        {
+            if (_renderers == null)
+            {
+                return;
+            }
+
+            _normalMaterials = new Material[_renderers.Length];
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                _normalMaterials[i] = _renderers[i] != null ? _renderers[i].sharedMaterial : null;
+            }
         }
 
         // Editor-only: fills in references found on this object and its children.
         private void Reset()
         {
             _health = GetComponent<Health>();
-            _renderer = GetComponentInChildren<SpriteRenderer>();
+            _renderers = GetComponentsInChildren<SpriteRenderer>();
         }
     }
 }

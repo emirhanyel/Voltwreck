@@ -18,4 +18,5 @@ MonoBehaviour:
   _contactDamage: 0
   _contactDamageCooldown: 0.75
   _scoreValue: 40
+  _shardColor: {r: 0.7529412, g: 0.41960785, b: 1, a: 1}
   _prefab: {fileID: 4241207386836495429, guid: d26b6c37f0df5f24fa797c00a3a740b7, type: 3}

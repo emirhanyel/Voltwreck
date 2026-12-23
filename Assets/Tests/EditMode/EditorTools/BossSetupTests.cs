@@ -45,6 +45,8 @@ namespace Game.Tests.EditMode.EditorTools
                 Config = config,
                 Navigation = Create<NavigationConfigSO>(),
                 Sprite = sprite,
+                Shadow = sprite,
+                TelegraphOverlay = material,
                 SpriteMaterial = material,
                 FlashMaterial = material,
                 Killed = Create<EnemyKilledEventChannelSO>(),
@@ -109,14 +111,15 @@ namespace Game.Tests.EditMode.EditorTools
         public void WiringAgain_AddsNothing_AndKeepsTheLook()
         {
             GameObject boss = BossAssetFactory.CreateBoss(_assets);
-            int components = boss.GetComponents<Component>().Length;
-            var renderer = boss.GetComponentInChildren<SpriteRenderer>();
+            int components = boss.GetComponentsInChildren<Component>(true).Length;
+            Assert.AreEqual(Vector3.one, boss.transform.Find("Visual").localScale);
+            var renderer = boss.transform.Find("Visual").GetComponent<SpriteRenderer>();
             renderer.color = Color.green;
             renderer.transform.localScale = Vector3.one * 3f;
 
             BossAssetFactory.Wire(boss, _assets);
 
-            Assert.AreEqual(components, boss.GetComponents<Component>().Length);
+            Assert.AreEqual(components, boss.GetComponentsInChildren<Component>(true).Length);
             Assert.AreEqual(Color.green, renderer.color);
             Assert.AreEqual(Vector3.one * 3f, renderer.transform.localScale);
         }

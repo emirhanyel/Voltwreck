@@ -28,8 +28,13 @@ namespace Game.Tests.EditMode.EditorTools
     {
         private const string ScenePath = "Assets/_Project/Scenes/Sandbox.unity";
 
-        // Fields that may stay empty.
-        private static readonly HashSet<string> Optional = new HashSet<string> { "VictoryPanel._subtitleLabel" };
+        // Fields that may stay empty. The last two are set by Apply Volt Lab instead (see VoltLabTests).
+        private static readonly HashSet<string> Optional = new HashSet<string>
+        {
+            "VictoryPanel._subtitleLabel",
+            "Effects._shards",
+            "Player._hull",
+        };
 
         private readonly List<Object> _created = new List<Object>();
         private Transform _canvas;
@@ -231,11 +236,11 @@ namespace Game.Tests.EditMode.EditorTools
         [TestCase("CHASER", "FF8A8A")]
         [TestCase("GUNNER", "8AE8FF")]
         [TestCase("CHARGER", "C99BFF")]
-        public void MainMenu_TintsEnemyIconAndName(string enemy, string expected)
+        public void MainMenu_TintsEnemyName_NotItsIcon(string enemy, string expected)
         {
             Transform row = _canvas.Find("MainMenu/SafeArea/EnemyPanel/" + enemy);
 
-            Assert.AreEqual(expected, ColorUtility.ToHtmlStringRGB(row.Find("Icon").GetComponent<Graphic>().color));
+            Assert.AreEqual(Color.white, row.Find("Icon").GetComponent<Graphic>().color);
             Assert.AreEqual(expected, ColorUtility.ToHtmlStringRGB(row.Find("Name").GetComponent<Graphic>().color));
         }
 

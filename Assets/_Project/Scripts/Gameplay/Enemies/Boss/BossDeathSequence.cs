@@ -17,6 +17,9 @@ namespace Game.Gameplay.Enemies.Boss
         [SerializeField] private SpriteEffectDefinitionSO _explosion;
         [SerializeField] private CameraShake _shake;
 
+        [Tooltip("Optional. Pieces that fly out of every explosion.")]
+        [SerializeField] private ShardBurstSO _shards;
+
         [Tooltip("Shows the copy of the boss. A child with only a SpriteRenderer.")]
         [SerializeField] private SpriteRenderer _wreck;
 
@@ -24,6 +27,7 @@ namespace Game.Gameplay.Enemies.Boss
         [SerializeField, Min(0.01f)] private float _flickerSeconds = 0.06f;
 
         private Vector2 _center;
+        private Color _shardColor;
         private float _radius;
         private float _seconds;
         private float _elapsed;
@@ -79,6 +83,7 @@ namespace Game.Gameplay.Enemies.Boss
         {
             _center = info.Position;
             _radius = info.Radius;
+            _shardColor = info.ShardColor;
             _seconds = info.Seconds;
             _explosions = info.Explosions;
             _elapsed = 0f;
@@ -97,7 +102,13 @@ namespace Game.Gameplay.Enemies.Boss
         private void Explode()
         {
             _played++;
-            _pool.Play(_explosion, _center + Random.insideUnitCircle * _radius);
+            Vector2 position = _center + Random.insideUnitCircle * _radius;
+            _pool.Play(_explosion, position);
+            if (_shards != null)
+            {
+                _pool.PlayBurst(_shards, position, _shardColor);
+            }
+
             _shake.AddKillShake();
         }
     }

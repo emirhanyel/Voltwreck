@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core.Events;
+using Game.Editor.Art;
 using Game.Editor.Upgrades;
 using Game.Gameplay.Effects;
 using Game.Gameplay.Enemies.Boss;
@@ -17,7 +18,6 @@ namespace Game.Editor.Ui
     internal static class UiAssetLoader
     {
         private const string FontFolder = "Assets/_Project/Art/Fonts/";
-        private const string CharacterFolder = "Assets/_Project/Art/VoltwreckArt/Characters/";
         private const string DataFolder = "Assets/_Project/Data/";
 
         /// <summary>Channel asset names shared with the boss setup menu.</summary>
@@ -50,6 +50,7 @@ namespace Game.Editor.Ui
         /// <summary>Loads everything, creating what is missing. Throws if an asset it doesn't own is missing.</summary>
         public static UiAssets Load()
         {
+            VoltLabImporter.ImportAll(); // or the enemy icons would be cut at Unity's default borders
             var assets = new UiAssets
             {
                 TitleFont = Require<TMP_FontAsset>(FontPath(TitleFontName)),
@@ -57,9 +58,9 @@ namespace Game.Editor.Ui
                 NumberFont = Require<TMP_FontAsset>(FontPath(NumberFontName)),
                 BodyFont = Require<TMP_FontAsset>(FontPath(BodyFontName)),
 
-                Chaser = Require<Sprite>(CharacterFolder + "robot_chaser.png"),
-                Gunner = Require<Sprite>(CharacterFolder + "robot_gunner.png"),
-                Charger = Require<Sprite>(CharacterFolder + "robot_charger.png"),
+                Chaser = Require<Sprite>(VoltLabImporter.Folder + "UI/enemy_chaser.png"),
+                Gunner = Require<Sprite>(VoltLabImporter.Folder + "Characters/gunner.png"),
+                Charger = Require<Sprite>(VoltLabImporter.Folder + "Characters/charger.png"),
 
                 RestartRequested = RequireChannel<VoidEventChannelSO>("RestartRequestedChannel"),
                 PauseRequested = RequireChannel<VoidEventChannelSO>("PauseRequestedChannel"),

@@ -1,4 +1,5 @@
 using Game.Core.Events;
+using Game.Editor.Art;
 using Game.Editor.Ui;
 using Game.Gameplay.Combat;
 using Game.Gameplay.Enemies;
@@ -15,6 +16,8 @@ namespace Game.Editor.Enemies
         public BossConfigSO Config { get; set; }
         public NavigationConfigSO Navigation { get; set; }
         public Sprite Sprite { get; set; }
+        public Sprite Shadow { get; set; }
+        public Material TelegraphOverlay { get; set; }
         public Material SpriteMaterial { get; set; }
         public Material FlashMaterial { get; set; }
         public EnemyKilledEventChannelSO Killed { get; set; }
@@ -27,8 +30,13 @@ namespace Game.Editor.Enemies
     /// <summary>Builds the boss's config and GameObject, in memory only. <see cref="BossSetupMenu"/> saves them.</summary>
     internal static class BossAssetFactory
     {
-        private const string VisualName = "Visual";
-        private const int SortingOrder = 1; // above its own bullets, which start at its center
+        private const float ShadowScale = 3f;
+
+        /// <summary>The main color of its sprite.</summary>
+        public static readonly Color ShardColor = new Color32(0xFF, 0x8F, 0x2E, 0xFF);
+
+        // Between the tips of its two barrels.
+        private static readonly Vector3 GunTips = new Vector3(1.44f, 0f, 0f);
 
         /// <summary>A config with the starting values. The ones not set here are the defaults in the class.</summary>
         public static BossConfigSO CreateConfig()
@@ -42,6 +50,7 @@ namespace Game.Editor.Enemies
             SerializedWiring.Set(config, "_contactDamage", 15f);
             SerializedWiring.Set(config, "_contactDamageCooldown", 0.75f);
             SerializedWiring.Set(config, "_scoreValue", 500);
+            SerializedWiring.Set(config, "_shardColor", ShardColor);
             return config;
         }
 
@@ -49,15 +58,12 @@ namespace Game.Editor.Enemies
         public static GameObject CreateBoss(BossPrefabAssets assets)
         {
             var root = new GameObject("Boss") { layer = LayerMask.NameToLayer("Enemy") };
-            var visual = new GameObject(VisualName, typeof(SpriteRenderer)) { layer = root.layer };
+            var visual = new GameObject(RobotVisuals.VisualName, typeof(SpriteRenderer)) { layer = root.layer };
             visual.transform.SetParent(root.transform, false);
-            visual.transform.localScale = new Vector3(2.2f, 2.2f, 1f);
 
             var renderer = visual.GetComponent<SpriteRenderer>();
-            renderer.sprite = assets.Sprite;
             renderer.sharedMaterial = assets.SpriteMaterial;
-            renderer.color = new Color(1f, 0.55f, 0.25f, 1f);
-            renderer.sortingOrder = SortingOrder;
+            RobotVisuals.SetSprite(renderer, assets.Sprite, SpriteOrder.Boss);
 
             root.AddComponent<CircleCollider2D>().radius = 1f;
             var body = root.AddComponent<Rigidbody2D>();
@@ -85,58 +91,62 @@ namespace Game.Editor.Enemies
         public static void Wire(GameObject root, BossPrefabAssets assets)
         {
             int wallMask = LayerMask.GetMask("Wall");
-            Transform visual = root.transform.Find(VisualName);
-            var renderer = visual.GetComponent<SpriteRenderer>();
+            SpriteRenderer renderer = RobotVisuals.FindVisual(root);
 
-            var health = GetOrAdd<Health>(root);
-            var contact = GetOrAdd<ContactDamage>(root);
+            var health = RobotVisuals.GetOrAdd<Health>(root);
+            var contact = RobotVisuals.GetOrAdd<ContactDamage>(root);
             SerializedWiring.Set(contact, "_targetMask", LayerMask.GetMask("Player"));
 
-            var flash = GetOrAdd<HitFlash>(root);
+            var flash = RobotVisuals.GetOrAdd<HitFlash>(root);
             SerializedWiring.Set(flash, "_health", health);
-            SerializedWiring.Set(flash, "_renderer", renderer);
             SerializedWiring.Set(flash, "_flashMaterial", assets.FlashMaterial);
 
-            var enemy = GetOrAdd<Enemy>(root);
+            var enemy = RobotVisuals.GetOrAdd<Enemy>(root);
             SerializedWiring.Set(enemy, "_health", health);
             SerializedWiring.Set(enemy, "_contactDamage", contact);
             SerializedWiring.Set(enemy, "_hitFlash", flash);
             SerializedWiring.Set(enemy, "_killedChannel", assets.Killed);
 
-            var cue = GetOrAdd<TelegraphCue>(root);
-            SerializedWiring.Set(cue, "_renderer", renderer);
-            SerializedWiring.Set(cue, "_visual", visual);
-            SerializedWiring.Set(GetOrAdd<EnemyFacing>(root), "_visual", visual);
+            SerializedWiring.Set(RobotVisuals.GetOrAdd<EnemyFacing>(root), "_visual", renderer.transform);
 
-            var navigator = GetOrAdd<EnemyNavigator>(root);
+            var navigator = RobotVisuals.GetOrAdd<EnemyNavigator>(root);
             SerializedWiring.Set(navigator, "_config", assets.Navigation);
             SerializedWiring.Set(navigator, "_wallMask", wallMask);
             SerializedWiring.Set(navigator, "_enemyMask", LayerMask.GetMask("Enemy"));
 
-            var summoner = GetOrAdd<BossSummoner>(root);
+            var summoner = RobotVisuals.GetOrAdd<BossSummoner>(root);
             SerializedWiring.Set(summoner, "_config", assets.Config);
             SerializedWiring.Set(summoner, "_summonRequested", assets.Summon);
 
-            var publisher = GetOrAdd<BossHealthPublisher>(root);
+            var publisher = RobotVisuals.GetOrAdd<BossHealthPublisher>(root);
             SerializedWiring.Set(publisher, "_health", health);
             SerializedWiring.Set(publisher, "_healthChanged", assets.HealthChanged);
 
-            var boss = GetOrAdd<BossController>(root);
+            var boss = RobotVisuals.GetOrAdd<BossController>(root);
             SerializedWiring.Set(boss, "_config", assets.Config);
             SerializedWiring.Set(boss, "_enemy", enemy);
             SerializedWiring.Set(boss, "_health", health);
             SerializedWiring.Set(boss, "_contactDamage", contact);
             SerializedWiring.Set(boss, "_hitFlash", flash);
-            SerializedWiring.Set(boss, "_cue", cue);
+            SerializedWiring.Set(boss, "_cue", RobotVisuals.GetOrAdd<TelegraphCue>(root));
             SerializedWiring.Set(boss, "_renderer", renderer);
             SerializedWiring.Set(boss, "_wallMask", wallMask);
             SerializedWiring.Set(boss, "_launchChannel", assets.Launch);
             SerializedWiring.Set(boss, "_defeated", assets.Defeated);
+
+            WireVisuals(root, assets.Shadow, assets.TelegraphOverlay);
         }
 
-        private static T GetOrAdd<T>(GameObject root) where T : Component
+        /// <summary>Adds the shadow, attack warning, pop-in and muzzle to a boss that has its components. Safe to repeat.</summary>
+        public static void WireVisuals(GameObject root, Sprite shadow, Material telegraphOverlay)
         {
-            return root.TryGetComponent(out T component) ? component : root.AddComponent<T>();
+            SpriteRenderer visual = RobotVisuals.FindVisual(root);
+            RobotVisuals.AddShadow(root.transform, shadow, visual.sharedMaterial, ShadowScale);
+            SpriteRenderer overlay = RobotVisuals.AddTelegraph(root, visual,
+                RobotVisuals.AddScaling(root, visual.transform), telegraphOverlay);
+            SerializedWiring.Set(root.GetComponent<HitFlash>(), "_renderers", new Object[] { visual, overlay });
+            SerializedWiring.Set(root.GetComponent<BossController>(), "_muzzle",
+                RobotVisuals.GetOrAddChild(visual.transform, RobotVisuals.MuzzleName, GunTips));
         }
     }
 }

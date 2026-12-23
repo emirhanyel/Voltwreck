@@ -8,7 +8,7 @@ namespace Game.Gameplay.Enemies
     /// </summary>
     /// <remarks>
     /// Only the child rotates, never the root with its Rigidbody2D and collider. It writes only the
-    /// child's rotation and <see cref="TelegraphCue"/> only its scale, so both can share one child.
+    /// child's rotation and <see cref="VisualScaler"/> only its scale, so both can share one child.
     /// Turns with scaled <c>Time.deltaTime</c>, so it freezes while the game is paused.
     /// </remarks>
     [DisallowMultipleComponent]

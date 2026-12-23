@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e4217a031c390054d84195728078c352, type: 3}
+  m_Name: ArenaTheme_VoltLab
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Arena.ArenaThemeSO
+  _arena: {fileID: 21300000, guid: 07c9c9b41d9f17846b4c27b8563b5891, type: 3}
+  _obstacle: {fileID: 21300000, guid: 83e6952407976c74eadcb5b7c312f36b, type: 3}
+  _backgroundColor: {r: 0.10980392, g: 0.11372549, b: 0.2509804, a: 1}

@@ -1,3 +1,4 @@
+using Game.Editor.Art;
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Effects;
 using Game.Gameplay.Enemies.Boss;
@@ -20,7 +21,6 @@ namespace Game.Editor.Ui
     {
         private const string PopupsName = "ScorePopups";
         private const string WreckName = "BossWreck";
-        private const int WreckSortingOrder = 1; // like the boss: above enemies, below explosions
 
         /// <summary>Wires the open scene. Safe to run repeatedly.</summary>
         public static void Apply(UiAssets assets)
@@ -95,7 +95,7 @@ namespace Game.Editor.Ui
             // The material every character uses, so the copy is lit like the boss.
             var renderer = wreck.GetComponent<SpriteRenderer>();
             renderer.sharedMaterial = player.GetComponentInChildren<SpriteRenderer>(true).sharedMaterial;
-            renderer.sortingOrder = WreckSortingOrder;
+            renderer.sortingOrder = SpriteOrder.Boss;
             renderer.enabled = false;
 
             SerializedWiring.Set(death, "_bossDefeated", assets.BossDefeated);

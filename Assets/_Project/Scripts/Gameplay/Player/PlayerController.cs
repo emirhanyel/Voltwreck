@@ -22,6 +22,9 @@ namespace Game.Gameplay.Player
         [SerializeField] private Weapon _weapon;
         [SerializeField] private Health _health;
 
+        [Tooltip("Optional. Turns the hull sprite toward the move direction.")]
+        [SerializeField] private PlayerHull _hull;
+
         [Tooltip("Raised once when the player's HP reaches zero.")]
         [SerializeField] private VoidEventChannelSO _playerDied;
 
@@ -112,6 +115,11 @@ namespace Game.Gameplay.Player
 
             Vector2 move = _input.Move;
             _motor.SetMoveInput(move);
+            if (_hull != null)
+            {
+                _hull.Tick(move, Time.deltaTime);
+            }
+
             _aim.Tick(_input.AimStick, _input.LastAimInputWasPointer, _input.PointerScreenPosition,
                 _input.AimTouch, move);
             _weapon.Tick(Time.deltaTime, _input.FireHeld || _aim.AutoFire);
@@ -159,6 +167,7 @@ namespace Game.Gameplay.Player
             _aim = GetComponent<PlayerAim>();
             _weapon = GetComponentInChildren<Weapon>();
             _health = GetComponent<Health>();
+            _hull = GetComponent<PlayerHull>();
         }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core.Events;
+using Game.Editor.Art;
 using Game.Editor.Ui;
 using Game.Gameplay.Combat;
 using Game.Gameplay.Enemies;
@@ -154,17 +155,19 @@ namespace Game.Editor.Enemies
             return config;
         }
 
-        // The Charger is the source of the sprite and the shared materials.
+        // The Charger is the source of the shared materials.
         private static BossPrefabAssets LoadPrefabAssets(BossConfigSO config)
         {
             var charger = UiAssetLoader.Require<GameObject>(PrefabFolder + "Charger.prefab");
-            var renderer = charger.GetComponentInChildren<SpriteRenderer>(true);
+            VoltLabImporter.ImportAll(); // or the sprite would still have Unity's default pivot and size
             return new BossPrefabAssets
             {
                 Config = config,
                 Navigation = UiAssetLoader.Require<NavigationConfigSO>(DataFolder + "NavigationConfig.asset"),
-                Sprite = renderer.sprite,
-                SpriteMaterial = renderer.sharedMaterial,
+                Sprite = VoltLabAssetLoader.LoadBoss(),
+                Shadow = VoltLabAssetLoader.LoadShadow(),
+                TelegraphOverlay = VoltLabAssetLoader.GetOrCreateOverlayMaterial(),
+                SpriteMaterial = RobotVisuals.FindVisual(charger).sharedMaterial,
                 FlashMaterial = SerializedWiring.Get<Material>(charger.GetComponent<HitFlash>(), "_flashMaterial"),
                 Killed = UiAssetLoader.Require<EnemyKilledEventChannelSO>(DataFolder + "EnemyKilledChannel.asset"),
                 Launch = UiAssetLoader.Require<ProjectileLaunchEventChannelSO>(DataFolder + "EnemyProjectileLaunchChannel.asset"),

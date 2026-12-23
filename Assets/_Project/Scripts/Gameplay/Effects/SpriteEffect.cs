@@ -16,6 +16,9 @@ namespace Game.Gameplay.Effects
 
         private IObjectPool<SpriteEffect> _pool;
         private SpriteEffectDefinitionSO _definition;
+        private Color _color;
+        private Vector2 _origin;
+        private Vector2 _travel;
         private float _elapsed;
 
         /// <summary>True from <see cref="Play"/> until the effect finishes or is stopped.</summary>
@@ -30,7 +33,16 @@ namespace Game.Gameplay.Effects
         /// <summary>Places the effect and starts it from the beginning.</summary>
         public void Play(SpriteEffectDefinitionSO definition, Vector2 position)
         {
+            Play(definition, position, Color.white, Vector2.zero);
+        }
+
+        /// <summary>Like the other overload, tinted and flying <paramref name="travel"/> far over its life.</summary>
+        public void Play(SpriteEffectDefinitionSO definition, Vector2 position, Color tint, Vector2 travel)
+        {
             _definition = definition;
+            _color = definition.Color * tint;
+            _origin = position;
+            _travel = travel;
             _elapsed = 0f;
             IsPlaying = true;
 
@@ -86,8 +98,14 @@ namespace Game.Gameplay.Effects
             float scale = SpriteEffectMath.Scale(_elapsed, hold + fade, _definition.StartScale, _definition.EndScale);
             transform.localScale = new Vector3(scale, scale, 1f);
 
+            if (_travel != Vector2.zero)
+            {
+                Vector2 position = _origin + _travel * SpriteEffectMath.Travel(_elapsed, hold + fade);
+                transform.position = new Vector3(position.x, position.y, transform.position.z);
+            }
+
             // Vertex color, not a material property, so effects keep batching.
-            Color color = _definition.Color;
+            Color color = _color;
             color.a *= SpriteEffectMath.Alpha(_elapsed, hold, fade);
             _renderer.color = color;
         }

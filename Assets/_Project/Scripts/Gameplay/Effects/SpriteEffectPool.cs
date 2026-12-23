@@ -19,6 +19,18 @@ namespace Game.Gameplay.Effects
             return effect;
         }
 
+        /// <summary>Plays one burst of pieces flying out in all directions, tinted with <paramref name="tint"/>.</summary>
+        public void PlayBurst(ShardBurstSO burst, Vector2 position, Color tint)
+        {
+            int count = Random.Range(burst.MinCount, burst.MaxCount + 1);
+            float startAngle = Random.Range(0f, 360f);
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 travel = ShardPattern.Direction(i, count, startAngle) * Random.Range(burst.MinTravel, burst.MaxTravel);
+                Get().Play(burst.Shard, position, tint, travel);
+            }
+        }
+
         protected override void OnCreated(SpriteEffect instance)
         {
             instance.Bind(Pool);

@@ -18,6 +18,8 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
         private const float PlayerRadius = 0.5f;
         private const float BulletRadius = 0.15f;
         private const float RightWallInnerEdge = 9.5f;
+        private const float ThinWallX = 4f;
+        private const float ThinWallHalfWidth = 0.2f;
 
         private readonly List<GameObject> _objects = new List<GameObject>();
         private readonly Collider2D[] _overlaps = new Collider2D[4];
@@ -39,7 +41,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
             _wallFilter.useTriggers = false;
 
             // The Sandbox walls.
-            AddWall("Wall_Thin", new Vector2(4f, 0f), new Vector2(0.1f, 4f));
+            AddWall("Wall_Thin", new Vector2(ThinWallX, 0f), new Vector2(ThinWallHalfWidth * 2f, 4f));
             AddWall("Wall_Top", new Vector2(0f, 6f), new Vector2(20f, 1f));
             AddWall("Wall_Bottom", new Vector2(0f, -6f), new Vector2(20f, 1f));
             AddWall("Wall_Right", new Vector2(10f, 0f), new Vector2(1f, 12f));
@@ -105,7 +107,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
         public void PlayerCloseBehindThinWall_IsReached(float radius, float y)
         {
             const int Seeds = 25;
-            PlacePlayer(new Vector2(4.05f + PlayerRadius + 0.05f, y));
+            PlacePlayer(new Vector2(ThinWallX + ThinWallHalfWidth + PlayerRadius + 0.05f, y));
 
             for (int seed = 0; seed < Seeds; seed++)
             {
@@ -116,7 +118,7 @@ namespace Game.Tests.EditMode.Gameplay.Navigation
         // Walks from the left face of Wall_Thin to the player. Returns what went wrong, or null.
         private string WalkFromThinWall(float radius, int seed, bool checkOverlap)
         {
-            Vector2 position = new Vector2(3.95f - radius, 0.1f); // touching the wall
+            Vector2 position = new Vector2(ThinWallX - ThinWallHalfWidth - radius, 0.1f); // touching the wall
             EnemyNavigator navigator = CreateEnemy(radius, position, seed);
 
             // Until its (randomly delayed) first check an enemy heads straight at the player; here it has

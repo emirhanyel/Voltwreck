@@ -133,7 +133,7 @@ namespace Game.Gameplay.Enemies
             _isAlive = false;
             if (_killedChannel != null)
             {
-                _killedChannel.Raise(new EnemyKilledInfo(_body.position, _definition.ScoreValue));
+                _killedChannel.Raise(new EnemyKilledInfo(_body.position, _definition.ScoreValue, _definition.ShardColor));
             }
 
             Died?.Invoke(this);

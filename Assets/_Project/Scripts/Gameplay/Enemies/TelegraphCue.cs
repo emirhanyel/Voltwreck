@@ -3,34 +3,37 @@ using UnityEngine;
 namespace Game.Gameplay.Enemies
 {
     /// <summary>
-    /// Visual warning before an attack: tints the sprite toward a color and, optionally, scales a
-    /// visual child up, both following a 0..1 progress.
+    /// Visual warning before an attack: fades a one-color copy of the sprite in on top of it and, optionally,
+    /// scales the visual up, both following a 0..1 progress.
     /// </summary>
     /// <remarks>
-    /// The tint uses <c>SpriteRenderer.color</c> (vertex color), so it keeps sprite batching and doesn't
-    /// fight <see cref="Combat.HitFlash"/>, which swaps the material. During a hit flash the
-    /// silhouette shader ignores the vertex RGB, so the flash wins for its few frames.
-    /// The scale cue only touches the optional <see cref="_visual"/> Transform, never the enemy root:
-    /// scaling the root would scale its collider too. Without a valid visual it only tints.
+    /// An overlay instead of a tint, because a tint multiplies: yellow over an orange or blue sprite hardly shows.
+    /// The overlay's color is the renderer's vertex color, so all enemies share one material. Put the overlay on
+    /// <see cref="Combat.HitFlash"/>'s list too, so that a hit still turns the whole sprite white.
+    /// The scale goes through <see cref="VisualScaler"/>, which also serves the spawn pop-in.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class TelegraphCue : MonoBehaviour
     {
+        [Tooltip("The normal sprite. Only its base color is changed, e.g. for the boss's second phase.")]
         [SerializeField] private SpriteRenderer _renderer;
 
-        [Tooltip("Optional child holding only the sprite. Scaled during the wind-up. Leave empty to only tint. Never the root or anything with a collider.")]
-        [SerializeField] private Transform _visual;
+        [Tooltip("Same sprite on top of the normal one, with the shared overlay material.")]
+        [SerializeField] private SpriteRenderer _overlay;
 
-        [Tooltip("Sprite color at the moment of the shot.")]
+        [Tooltip("Optional. Scales the visual during the wind-up. Leave empty to only color it.")]
+        [SerializeField] private VisualScaler _scaler;
+
+        [Tooltip("Overlay color of the warning.")]
         [SerializeField] private Color _telegraphColor = new Color(1f, 0.95f, 0.3f, 1f);
+
+        [Tooltip("Overlay opacity at the moment of the shot. Below 1, so the sprite stays recognizable.")]
+        [SerializeField, Range(0f, 1f)] private float _overlayStrength = 0.6f;
 
         [Tooltip("Visual scale multiplier at the moment of the shot.")]
         [SerializeField, Min(1f)] private float _peakScale = 1.25f;
 
-        private Color _baseColor;
         private Color _originalColor;
-        private Vector3 _baseScale;
-        private bool _canScale;
         private float _lastProgress = -1f;
 
         /// <summary>Shows the cue at <paramref name="progress"/> (0 = none, 1 = full). Cheap to call every frame.</summary>
@@ -43,25 +46,33 @@ namespace Game.Gameplay.Enemies
             }
 
             _lastProgress = progress;
-            ApplyColor();
-
-            if (_canScale)
+            if (_overlay != null)
             {
-                _visual.localScale = _baseScale * Mathf.LerpUnclamped(1f, _peakScale, progress);
+                Color color = _telegraphColor;
+                color.a *= _overlayStrength * progress;
+                _overlay.color = color;
+                _overlay.enabled = progress > 0f; // an idle enemy draws no second sprite
+            }
+
+            if (_scaler != null)
+            {
+                _scaler.SetTelegraphFactor(Mathf.LerpUnclamped(1f, _peakScale, progress));
             }
         }
 
-        /// <summary>Removes the cue (base color and scale). Call on spawn and despawn.</summary>
+        /// <summary>Removes the cue. Call on spawn and despawn.</summary>
         public void Clear()
         {
             SetProgress(0f);
         }
 
-        /// <summary>Changes the color shown without a cue, e.g. for the boss's second phase.</summary>
+        /// <summary>Tints the normal sprite, e.g. for the boss's second phase.</summary>
         public void SetBaseColor(Color color)
         {
-            _baseColor = color;
-            ApplyColor();
+            if (_renderer != null)
+            {
+                _renderer.color = color;
+            }
         }
 
         /// <summary>Back to the prefab's own color.</summary>
@@ -70,50 +81,19 @@ namespace Game.Gameplay.Enemies
             SetBaseColor(_originalColor);
         }
 
-        private void ApplyColor()
-        {
-            if (_renderer != null)
-            {
-                _renderer.color = Color.LerpUnclamped(_baseColor, _telegraphColor, Mathf.Max(0f, _lastProgress));
-            }
-        }
-
         private void Awake()
         {
             if (_renderer != null)
             {
                 _originalColor = _renderer.color;
-                _baseColor = _originalColor;
-            }
-
-            _canScale = IsSafeToScale(_visual);
-            if (_visual != null && !_canScale)
-            {
-                Debug.LogWarning($"{nameof(TelegraphCue)} on '{name}': '{_visual.name}' is the root or has physics; only tinting.", this);
-            }
-
-            if (_canScale)
-            {
-                _baseScale = _visual.localScale;
             }
         }
 
-        private bool IsSafeToScale(Transform visual)
-        {
-            return visual != null
-                && visual != transform
-                && !visual.TryGetComponent(out Collider2D _)
-                && !visual.TryGetComponent(out Rigidbody2D _);
-        }
-
-        // Editor-only: fills in the renderer found on this object or its children.
+        // Editor-only: fills in what is found on this object and its children.
         private void Reset()
         {
             _renderer = GetComponentInChildren<SpriteRenderer>();
-            if (_renderer != null && _renderer.transform != transform)
-            {
-                _visual = _renderer.transform;
-            }
+            _scaler = GetComponent<VisualScaler>();
         }
     }
 }

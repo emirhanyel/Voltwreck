@@ -13,7 +13,7 @@ namespace Game.Gameplay.Enemies.Boss
     /// <remarks>
     /// One component owns velocity and telegraph. The Charger's motor and the Gunner's shooter each run their own
     /// attack cycle, so they would fight over both; their parts are reused instead.
-    /// Bullets start at the center, which is always inside the arena, and are drawn below the boss.
+    /// The spread starts at the gun tips, or at the center when a wall is in between; the ring always at the center.
     /// </remarks>
     [RequireComponent(typeof(Rigidbody2D), typeof(EnemyNavigator), typeof(BossSummoner))]
     [DisallowMultipleComponent]
@@ -31,7 +31,10 @@ namespace Game.Gameplay.Enemies.Boss
         [Tooltip("The boss's sprite, copied for the death moment.")]
         [SerializeField] private SpriteRenderer _renderer;
 
-        [Tooltip("Layers that end a dash (the Wall layer).")]
+        [Tooltip("Where the spread starts: between the barrel tips, a child of the visual. Empty = the center.")]
+        [SerializeField] private Transform _muzzle;
+
+        [Tooltip("Layers that end a dash and that the muzzle must not shoot through (the Wall layer).")]
         [SerializeField] private LayerMask _wallMask;
 
         [Header("Raises")]
@@ -168,9 +171,10 @@ namespace Game.Gameplay.Enemies.Boss
                 _contactDamage.SetDamage(_baseContactDamage.Value);
             }
 
+            // Before the shot: it resets the wind-up scale, which also moves the muzzle.
+            _cue.SetProgress(_brain.TelegraphProgress);
             Perform(attack, toTarget);
             _body.linearVelocity = interrupted ? Vector2.zero : VelocityNow(deltaTime);
-            _cue.SetProgress(_brain.TelegraphProgress);
         }
 
         private void Perform(BossAttack attack, Vector2 toTarget)
@@ -178,7 +182,7 @@ namespace Game.Gameplay.Enemies.Boss
             switch (attack)
             {
                 case BossAttack.Spread:
-                    FireFan(toTarget, _config.SpreadBullets, _config.SpreadSpacing);
+                    FireFan(MuzzleOrigin.Resolve(_body.position, _muzzle, _wallMask), toTarget, _config.SpreadBullets, _config.SpreadSpacing);
                     break;
 
                 case BossAttack.Ring:
@@ -205,15 +209,15 @@ namespace Game.Gameplay.Enemies.Boss
         private void FireRing(Vector2 aim, int count)
         {
             float spacing = FullTurnDegrees / count;
-            FireFan(count % 2 == 0 ? SpreadPattern.Direction(aim, 1, 2, spacing) : aim, count, spacing);
+            FireFan(_body.position, count % 2 == 0 ? SpreadPattern.Direction(aim, 1, 2, spacing) : aim, count, spacing);
         }
 
-        private void FireFan(Vector2 aim, int count, float spacing)
+        private void FireFan(Vector2 origin, Vector2 aim, int count, float spacing)
         {
             for (int i = 0; i < count; i++)
             {
                 _launchChannel.Raise(new ProjectileLaunchRequest(
-                    _body.position,
+                    origin,
                     SpreadPattern.Direction(aim, i, count, spacing),
                     _config.BulletSpeed,
                     _config.BulletLifetime,
@@ -250,7 +254,8 @@ namespace Game.Gameplay.Enemies.Boss
         private void OnDied(Enemy enemy)
         {
             _defeated.Raise(new BossDefeatedInfo(
-                _body.position, _navigator.BodyRadius, _config.DeathSeconds, _config.DeathExplosions, _renderer));
+                _body.position, _navigator.BodyRadius, _config.DeathSeconds, _config.DeathExplosions, _renderer,
+                _enemy.Definition.ShardColor));
         }
     }
 }

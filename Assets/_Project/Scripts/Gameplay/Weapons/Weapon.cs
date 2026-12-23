@@ -15,6 +15,9 @@ namespace Game.Gameplay.Weapons
 
         [SerializeField] private ProjectilePool _pool;
 
+        [Tooltip("Walls the muzzle must not shoot through when it pokes past them (the Wall layer).")]
+        [SerializeField] private LayerMask _wallMask;
+
         private readonly FireCooldown _cooldown = new FireCooldown();
         private WeaponStats _stats;
 
@@ -46,11 +49,14 @@ namespace Game.Gameplay.Weapons
         {
             int count = Mathf.Max(1, Mathf.RoundToInt(_stats.ProjectileCount.Value));
             int pierce = Mathf.RoundToInt(_stats.Pierce.Value);
+
+            // This object is the pivot at the body's center.
+            Vector2 origin = MuzzleOrigin.Resolve(transform.position, _muzzle, _wallMask);
             for (int i = 0; i < count; i++)
             {
                 Projectile projectile = _pool.Get();
                 projectile.Launch(
-                    _muzzle.position,
+                    origin,
                     SpreadPattern.Direction(_muzzle.right, i, count, _stats.MultishotSpread),
                     _stats.ProjectileSpeed.Value,
                     _stats.ProjectileLifetime.Value,

@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e21c50ffa18c4e74dbf9f615ab8e610d, type: 3}
   m_Name: Effect_HitSpark
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Effects.SpriteEffectDefinitionSO
-  _sprite: {fileID: -3374386822094675814, guid: 65dc8257c37e13441bd8c046f2e32bab, type: 3}
-  _color: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
-  _startScale: 0.15
-  _endScale: 0.5
+  _sprite: {fileID: 21300000, guid: f7c115d63bc532349a77fad256ebfc72, type: 3}
+  _color: {r: 1, g: 1, b: 1, a: 1}
+  _startScale: 0.25
+  _endScale: 0.6
   _holdDuration: 0
   _fadeDuration: 0.15
   _randomRotation: 1

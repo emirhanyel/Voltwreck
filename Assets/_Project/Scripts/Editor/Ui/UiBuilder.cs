@@ -535,11 +535,11 @@ namespace Game.Editor.Ui
             BuildEnemy(panel, assets, 2, assets.Charger, UiTheme.Charger, "CHARGER", "Winds up, then dashes. Sidestep!");
         }
 
-        private static void BuildEnemy(Transform panel, UiAssets assets, int index, Sprite sprite, Color tint,
+        private static void BuildEnemy(Transform panel, UiAssets assets, int index, Sprite sprite, Color nameColor,
             string name, string text)
         {
             RectTransform row = Row(NewRect(panel, name), 106f + index * 156f, 140f, 36f, 36f);
-            Image icon = NewImage(row, "Icon", sprite, tint);
+            Image icon = NewImage(row, "Icon", sprite, Color.white); // the art has its own colors
             icon.preserveAspect = true;
             Pin(icon.rectTransform, MiddleLeft, Vector2.zero, new Vector2(130f, 90f));
 
@@ -547,7 +547,7 @@ namespace Game.Editor.Ui
             icon.rectTransform.pivot = Center;
             icon.rectTransform.anchoredPosition = new Vector2(65f, 0f);
 
-            TMP_Text title = NewText(row, "Name", name, assets.HeadingFont, 34f, tint, TextAlignmentOptions.Left);
+            TMP_Text title = NewText(row, "Name", name, assets.HeadingFont, 34f, nameColor, TextAlignmentOptions.Left);
             Row(title.rectTransform, 24f, 44f, 160f);
             TMP_Text description = NewText(row, "Description", text, assets.BodyFont, UiTheme.BodySize, UiTheme.MutedLight,
                 TextAlignmentOptions.Left);

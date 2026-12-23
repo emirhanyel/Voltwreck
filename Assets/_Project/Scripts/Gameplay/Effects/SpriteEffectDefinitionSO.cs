@@ -25,7 +25,7 @@ namespace Game.Gameplay.Effects
         [Tooltip("Start at a random angle, so repeated effects don't look identical.")]
         [SerializeField] private bool _randomRotation = true;
 
-        [Tooltip("Order in the Default sorting layer. Floor -10, walls and enemies 0, player 2.")]
+        [Tooltip("Order in the Default sorting layer. Floor -10, scorch -5, robots 0-2, player bullets 3, enemy bullets 10.")]
         [SerializeField] private int _sortingOrder = 4;
 
         public Sprite Sprite => _sprite;

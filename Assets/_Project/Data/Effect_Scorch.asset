@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e21c50ffa18c4e74dbf9f615ab8e610d, type: 3}
   m_Name: Effect_Scorch
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Effects.SpriteEffectDefinitionSO
-  _sprite: {fileID: -3374386822094675814, guid: 65dc8257c37e13441bd8c046f2e32bab, type: 3}
-  _color: {r: 0.3529412, g: 0.3529412, b: 0.3529412, a: 0.7058824}
-  _startScale: 1
-  _endScale: 1
+  _sprite: {fileID: 21300000, guid: fbe63803be2813c41848a04cc553ce9f, type: 3}
+  _color: {r: 1, g: 1, b: 1, a: 1}
+  _startScale: 1.3
+  _endScale: 1.3
   _holdDuration: 3
   _fadeDuration: 2
   _randomRotation: 1

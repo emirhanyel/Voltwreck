@@ -3,13 +3,16 @@ using UnityEngine;
 
 namespace Game.Gameplay.Effects
 {
-    /// <summary>Plays a spark where a projectile hits and an explosion where an enemy dies.</summary>
+    /// <summary>Plays a spark where a projectile hits and an explosion with flying pieces where an enemy dies.</summary>
     [DisallowMultipleComponent]
     public sealed class ImpactEffects : MonoBehaviour
     {
         [SerializeField] private SpriteEffectPool _pool;
         [SerializeField] private SpriteEffectDefinitionSO _hitSpark;
         [SerializeField] private SpriteEffectDefinitionSO _explosion;
+
+        [Tooltip("Optional. Pieces that fly out of an explosion, in the enemy's color.")]
+        [SerializeField] private ShardBurstSO _shards;
 
         [Header("Listens to")]
         [SerializeField] private ProjectileHitEventChannelSO _projectileHit;
@@ -51,6 +54,10 @@ namespace Game.Gameplay.Effects
         private void OnEnemyKilled(EnemyKilledInfo info)
         {
             _pool.Play(_explosion, info.Position);
+            if (_shards != null)
+            {
+                _pool.PlayBurst(_shards, info.Position, info.ShardColor);
+            }
         }
     }
 }

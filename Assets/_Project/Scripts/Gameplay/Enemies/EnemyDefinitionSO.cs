@@ -32,6 +32,10 @@ namespace Game.Gameplay.Enemies
         [Tooltip("Score awarded when killed.")]
         [SerializeField, Min(0)] private int _scoreValue = 10;
 
+        [Header("Look")]
+        [Tooltip("Tint of the pieces that fly out when it dies.")]
+        [SerializeField] private Color _shardColor = Color.white;
+
         [Header("Prefab")]
         [Tooltip("Prefab with an Enemy component on its root.")]
         [SerializeField] private Enemy _prefab;
@@ -42,6 +46,7 @@ namespace Game.Gameplay.Enemies
         public float ContactDamage => _contactDamage;
         public float ContactDamageCooldown => _contactDamageCooldown;
         public int ScoreValue => _scoreValue;
+        public Color ShardColor => _shardColor;
         public Enemy Prefab => _prefab;
     }
 }
