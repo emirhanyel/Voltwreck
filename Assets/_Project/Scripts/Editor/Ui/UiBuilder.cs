@@ -33,7 +33,7 @@ namespace Game.Editor.Ui
         private static readonly Vector2 MiddleLeft = new Vector2(0f, 0.5f);
         private static readonly Vector2 BottomRight = new Vector2(1f, 0f);
 
-        /// <summary>Replaces every child of the canvas except the touch controls.</summary>
+        /// <summary>Replaces every child of the canvas except the touch controls, which only get their look.</summary>
         /// <param name="canvas">The root canvas.</param>
         /// <param name="touchControls">Kept, and moved behind everything else. Must be a child of the canvas.</param>
         /// <param name="assets">Everything the UI refers to.</param>
@@ -50,6 +50,7 @@ namespace Game.Editor.Ui
 
             // Later siblings are drawn on top, so this order matters.
             touchControls.SetAsFirstSibling();
+            UiStickStyler.Apply(touchControls, assets);
             var elements = new UiElements(assets);
             BuildHud(canvas, elements, assets);
             UiUpgradeBuilder.Build(canvas, elements, assets);

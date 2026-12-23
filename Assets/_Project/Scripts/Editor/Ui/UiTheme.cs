@@ -37,6 +37,12 @@ namespace Game.Editor.Ui
         public static readonly Color Charger = new Color32(0xC9, 0x9B, 0xFF, 0xFF);
         public static readonly Color SegmentBack = new Color32(0xF2, 0xF5, 0xF8, 0x0A); // 4%, looks like about 17%
 
+        // The joystick. Over the arena floor (about #505491) these look like 45%, 70% and 85% in a design tool.
+        public static readonly Color StickBase = new Color32(0x14, 0x15, 0x2E, 0x99); // 60%
+        public static readonly Color StickRing = new Color32(0x6B, 0xE3, 0xFF, 0x91); // 57%, on top of the base
+        public static readonly Color StickKnob = new Color32(0x6B, 0xE3, 0xFF, 0xC4); // 77%
+        public static readonly Color StickKnobRing = new Color32(0x4F, 0xB4, 0xD4, 0xC4);
+
         // How strong the thin accent border of a panel is.
         public const float BorderAlpha = 0.6f;
 

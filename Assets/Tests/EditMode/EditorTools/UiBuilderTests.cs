@@ -97,6 +97,73 @@ namespace Game.Tests.EditMode.EditorTools
             Assert.AreEqual(_touch, _canvas.GetChild(0));
         }
 
+        [TestCase("_ring", "14152E", "6BE3FF")]
+        [TestCase("_knob", "6BE3FF", "4FB4D4")]
+        public void Stick_HasTheVoltLabLook_AlsoWhenBuiltTwice(string part, string fill, string outline)
+        {
+            UiBuilder.Build(_canvas, _touch, _assets);
+
+            RectTransform circle = StickPart(part);
+            var image = circle.GetComponent<Image>();
+            Assert.AreSame(_assets.CircleFill, image.sprite);
+            Assert.AreEqual(fill, ColorUtility.ToHtmlStringRGB(image.color));
+
+            int outlines = 0;
+            foreach (Transform child in circle)
+            {
+                outlines += child.name == UiStickStyler.OutlineName ? 1 : 0;
+            }
+
+            Assert.AreEqual(1, outlines);
+            var ring = circle.GetChild(0).GetComponent<Image>(); // first, so behind the knob
+            Assert.AreEqual(UiStickStyler.OutlineName, ring.name);
+            Assert.AreSame(_assets.CircleRing, ring.sprite);
+            Assert.AreEqual(outline, ColorUtility.ToHtmlStringRGB(ring.color));
+        }
+
+        [Test]
+        public void Stick_KeepsItsSizePositionAndInput_AndCatchesNoTouches()
+        {
+            foreach (Graphic graphic in _touch.GetComponentsInChildren<Graphic>(true))
+            {
+                Assert.IsFalse(graphic.raycastTarget, graphic.name);
+            }
+
+            string built = DescribeStick();
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single); // as saved
+            _touch = Object.FindAnyObjectByType<TouchInputRouter>(FindObjectsInactive.Include).transform;
+
+            Assert.AreEqual(DescribeStick(), built);
+        }
+
+        private MonoBehaviour Stick()
+        {
+            return SerializedWiring.Get<MonoBehaviour>(_touch.GetComponent<TouchInputRouter>(), "_moveStick");
+        }
+
+        private RectTransform StickPart(string field)
+        {
+            return SerializedWiring.Get<RectTransform>(Stick(), field);
+        }
+
+        private string DescribeStick()
+        {
+            RectTransform ring = StickPart("_ring");
+            RectTransform knob = StickPart("_knob");
+            string text;
+            using (var stick = new SerializedObject(Stick()))
+            {
+                text = $"{stick.FindProperty("_range").floatValue} {stick.FindProperty("_controlPath").stringValue}";
+            }
+
+            foreach (RectTransform rect in new[] { ring, knob })
+            {
+                text += $" | {rect.anchorMin} {rect.anchorMax} {rect.pivot} {rect.anchoredPosition} {rect.sizeDelta} {rect.localScale}";
+            }
+
+            return text;
+        }
+
         [Test]
         public void Wiring_Twice_AddsOnePopupSpawner()
         {

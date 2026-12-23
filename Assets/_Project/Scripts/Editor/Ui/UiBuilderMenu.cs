@@ -37,7 +37,8 @@ namespace Game.Editor.Ui
             }
 
             if (!EditorUtility.DisplayDialog(Title,
-                "This replaces everything under the Canvas except TouchControls. Manual changes there are lost.\n\n"
+                "This replaces everything under the Canvas except TouchControls. Manual changes there are lost.\n"
+                + "The joystick only gets its sprites and colors.\n\n"
                 + "The scene is not saved, so you can check the result first.", "Rebuild", "Cancel"))
             {
                 return;
