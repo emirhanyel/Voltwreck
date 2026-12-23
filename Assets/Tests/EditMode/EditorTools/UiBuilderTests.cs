@@ -17,6 +17,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -274,7 +275,9 @@ namespace Game.Tests.EditMode.EditorTools
         [TestCase("VictoryPanel/Window/Buttons/PlayAgainButton")]
         [TestCase("GameOverPanel/Window/Buttons/RetryButton")]
         [TestCase("GameOverPanel/Window/Buttons/MenuButton")]
-        [TestCase("PauseOverlay/MenuButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/ResumeButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/RestartButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/MenuButton")]
         public void Button_HasALipBelowItsFace(string path)
         {
             Transform button = _canvas.Find(path);
@@ -287,12 +290,70 @@ namespace Game.Tests.EditMode.EditorTools
             Assert.IsNotNull(button.GetComponent<ButtonPress>());
         }
 
-        [TestCase("PauseOverlay/MenuButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/ResumeButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/RestartButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/MenuButton")]
         [TestCase("Hud/PauseButton")]
         public void SmallButtons_KeepTheirTouchSize(string path)
         {
-            Assert.GreaterOrEqual(((RectTransform)_canvas.Find(path)).sizeDelta.y, 110f);
-            Assert.GreaterOrEqual(((RectTransform)_canvas.Find(path)).sizeDelta.x, 110f);
+            Rect rect = ((RectTransform)_canvas.Find(path)).rect;
+
+            Assert.GreaterOrEqual(rect.height, 110f);
+            Assert.GreaterOrEqual(rect.width, 110f);
+        }
+
+        [TestCase("ResumeButton", "RESUME", "FFB040", nameof(UiAssets.ResumeRequested))]
+        [TestCase("RestartButton", "RESTART", "6A6FC0", nameof(UiAssets.RestartRequested))]
+        [TestCase("MenuButton", "MENU", "6A6FC0", nameof(UiAssets.MenuRequested))]
+        public void PauseButton_HasItsTextColorAndChannel(string name, string text, string color, string channel)
+        {
+            Transform button = _canvas.Find("PauseOverlay/SafeArea/Window/" + name);
+
+            Assert.AreEqual(text, button.GetComponentInChildren<TMP_Text>(true).text);
+            Assert.AreEqual(color, ColorUtility.ToHtmlStringRGB(button.Find("Visual/Face").GetComponent<Graphic>().color));
+            Assert.AreSame(typeof(UiAssets).GetProperty(channel).GetValue(_assets), ChannelOf(button));
+        }
+
+        [Test]
+        public void PauseRestart_RaisesTheSameChannelAsRetry()
+        {
+            Assert.AreSame(ChannelOf(_canvas.Find("GameOverPanel/Window/Buttons/RetryButton")),
+                ChannelOf(_canvas.Find("PauseOverlay/SafeArea/Window/RestartButton")));
+        }
+
+        [Test]
+        public void PauseButtons_AreUnderEachOther_InsideTheWindow()
+        {
+            var window = (RectTransform)_canvas.Find("PauseOverlay/SafeArea/Window");
+            float previousBottom = 0f;
+            foreach (string name in new[] { "Title", "ResumeButton", "RestartButton", "MenuButton" })
+            {
+                var row = (RectTransform)window.Find(name);
+                Assert.Less(row.offsetMax.y, previousBottom, name);
+                previousBottom = row.offsetMin.y;
+            }
+
+            Assert.Greater(previousBottom, -window.sizeDelta.y);
+        }
+
+        [Test]
+        public void PauseScreen_ATapOutsideTheWindowResumes_ButNotOneOnTheWindow()
+        {
+            Transform backdrop = _canvas.Find("PauseOverlay/Backdrop");
+            Transform window = _canvas.Find("PauseOverlay/SafeArea/Window");
+
+            Assert.AreSame(_assets.ResumeRequested, ChannelOf(backdrop));
+            Assert.IsTrue(backdrop.GetComponent<Graphic>().raycastTarget);
+            Assert.Less(backdrop.GetSiblingIndex(), window.parent.GetSiblingIndex(), "behind the window");
+
+            // The window takes the tap, and no parent of it handles a click.
+            Assert.IsTrue(window.GetComponent<Graphic>().raycastTarget);
+            Assert.IsNull(ExecuteEvents.GetEventHandler<IPointerClickHandler>(window.gameObject));
+        }
+
+        private static VoidEventChannelSO ChannelOf(Transform button)
+        {
+            return SerializedWiring.Get<VoidEventChannelSO>(button.GetComponent<ButtonChannelRaiser>(), "_channel");
         }
 
         [TestCase("Hud/HealthPanel")]
@@ -316,6 +377,7 @@ namespace Game.Tests.EditMode.EditorTools
             Assert.Less(bursts[0].transform.GetSiblingIndex(), _canvas.Find("VictoryPanel/Window").GetSiblingIndex());
         }
 
+        [TestCase("PauseOverlay/SafeArea/Window")]
         [TestCase("GameOverPanel/Window")]
         [TestCase("VictoryPanel/Window")]
         [TestCase("UpgradeSelect/Window")]

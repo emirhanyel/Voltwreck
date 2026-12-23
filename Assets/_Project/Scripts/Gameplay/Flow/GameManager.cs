@@ -29,11 +29,11 @@ namespace Game.Gameplay.Flow
         [Header("Listens to")]
         [SerializeField] private EnemyKilledEventChannelSO _enemyKilled;
         [SerializeField] private VoidEventChannelSO _playerDied;
-        [Tooltip("Raised by the result panels' RETRY / PLAY AGAIN buttons.")]
+        [Tooltip("Raised by RETRY / PLAY AGAIN on the result panels and RESTART on the pause screen.")]
         [SerializeField] private VoidEventChannelSO _restartRequested;
         [Tooltip("Raised by the main menu's PLAY button.")]
         [SerializeField] private VoidEventChannelSO _playRequested;
-        [Tooltip("Raised by the MENU buttons (pause overlay and result panels).")]
+        [Tooltip("Raised by the MENU buttons (pause screen and result panels).")]
         [SerializeField] private VoidEventChannelSO _menuRequested;
         [Tooltip("Raised by the WaveSpawner when a wave starts. Kept for the run's summary.")]
         [SerializeField] private WaveChangedEventChannelSO _waveChanged;
@@ -47,7 +47,7 @@ namespace Game.Gameplay.Flow
         [SerializeField] private VoidEventChannelSO _focusLost;
         [Tooltip("Raised by the HUD pause button and by Android back. Optional: without it neither does anything.")]
         [SerializeField] private VoidEventChannelSO _pauseRequested;
-        [Tooltip("Raised by the pause overlay when the player clicks or taps it.")]
+        [Tooltip("Raised by RESUME on the pause screen and by a click or tap outside its window.")]
         [SerializeField] private VoidEventChannelSO _resumeRequested;
         [Tooltip("Raised by the UpgradeManager between waves. Optional: without it the run never stops for upgrades.")]
         [SerializeField] private UpgradeOfferedEventChannelSO _upgradeOffered;

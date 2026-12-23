@@ -24,10 +24,10 @@ namespace Game.Editor
         private const string AppCategory = "game";
 
         // The source of truth for the version: change it here, then run the menu again.
-        private const string Version = "0.2.0";
+        internal const string Version = "0.3.0";
 
-        // Google Play rejects a version code it has already seen, so this is only a lower bound. 0.1.x used lower ones.
-        private const int MinVersionCode = 3;
+        // Google Play rejects a version code it has already seen, so this is only a lower bound. 0.2.0 used 3.
+        internal const int MinVersionCode = 4;
 
         // API 25 (Android 7.1) is the lowest level Unity 6.3 supports.
         private const AndroidSdkVersions MinSdk = AndroidSdkVersions.AndroidApiLevel25;
@@ -69,9 +69,7 @@ namespace Game.Editor
             PlayerSettings.Android.minSdkVersion = MinSdk;
             PlayerSettings.Android.targetSdkVersion = TargetSdk;
 
-            // Never lowered: running this again after later uploads must not reset the code.
-            PlayerSettings.Android.bundleVersionCode =
-                Mathf.Max(PlayerSettings.Android.bundleVersionCode, MinVersionCode);
+            PlayerSettings.Android.bundleVersionCode = NextVersionCode(PlayerSettings.Android.bundleVersionCode);
 
             // Android 16 ignores orientation locks on large screens, except for apps marked as games.
             PlayerSettings.Android.appCategory = AppCategory;
@@ -79,6 +77,12 @@ namespace Game.Editor
             // With target API 36, Android 16 stops sending the back key to apps that don't opt out of
             // predictive back. BackButtonRelay needs that key.
             PlayerSettings.Android.predictiveBackSupport = false;
+        }
+
+        // Never lowered: running the menu again after later uploads must not reset the code.
+        internal static int NextVersionCode(int current)
+        {
+            return Mathf.Max(current, MinVersionCode);
         }
     }
 }

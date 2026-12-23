@@ -1,4 +1,5 @@
 using Game.Core.Events;
+using Game.UI.Common;
 using Game.UI.Hud;
 using Game.UI.Layout;
 using Game.UI.Pause;
@@ -30,7 +31,6 @@ namespace Game.Editor.Ui
         private static readonly Vector2 TopCenter = new Vector2(0.5f, 1f);
         private static readonly Vector2 Center = new Vector2(0.5f, 0.5f);
         private static readonly Vector2 MiddleLeft = new Vector2(0f, 0.5f);
-        private static readonly Vector2 BottomCenter = new Vector2(0.5f, 0f);
         private static readonly Vector2 BottomRight = new Vector2(1f, 0f);
 
         /// <summary>Replaces every child of the canvas except the touch controls.</summary>
@@ -257,31 +257,55 @@ namespace Game.Editor.Ui
 
         private static void BuildPauseOverlay(Transform canvas, UiElements elements, UiAssets assets)
         {
+            const float Padding = 50f;
+            const float TitleHeight = 100f;
+            const float TitleGap = 30f;
+            const float ButtonHeight = 120f;
+            const float ButtonGap = 20f;
+            const float Width = 640f;
+
             RectTransform overlay = NewRect(canvas, "PauseOverlay", typeof(CanvasGroup));
-            Image backdrop = AddBackdrop(overlay, UiTheme.ScreenDim);
-            var resume = overlay.gameObject.AddComponent<Button>();
-            resume.targetGraphic = backdrop;
-            resume.transition = Selectable.Transition.None; // the whole screen must not flash on a press
+            BuildResumeBackdrop(overlay, assets);
 
-            TMP_Text title = NewText(overlay, "Title", "PAUSED", assets.TitleFont, 110f, UiTheme.Cyan,
-                TextAlignmentOptions.Center);
-            Pin(title.rectTransform, Center, new Vector2(0f, 70f), new Vector2(1200f, 130f));
-            TMP_Text message = NewText(overlay, "Message", "TAP TO RESUME", assets.HeadingFont, 42f, UiTheme.Text,
-                TextAlignmentOptions.Center);
-            Pin(message.rectTransform, Center, new Vector2(0f, -40f), new Vector2(1200f, 60f));
+            RectTransform safeArea = NewRect(overlay, "SafeArea", typeof(SafeAreaFitter));
+            RectTransform window = elements.NewPlate(safeArea, "Window", UiTheme.Window, UiTheme.Cyan);
+            window.GetComponent<Image>().raycastTarget = true; // a tap between the buttons must not reach the backdrop
 
-            // Small and far below the text, so it isn't hit by accident. As a child of the overlay it gets its
-            // clicks first, and the overlay never sees them.
-            Button menu = elements.NewButton(overlay, "MenuButton", "MENU", UiTheme.SecondaryButton,
-                UiTheme.Text, assets.MenuRequested, new Vector2(15f, 18f));
-            Pin((RectTransform)menu.transform, BottomCenter, new Vector2(0f, 60f),
-                new Vector2(260f, UiTheme.TouchTarget));
+            TMP_Text title = NewText(window, "Title", "PAUSED", assets.TitleFont, UiTheme.TitleSize, UiTheme.Text,
+                TextAlignmentOptions.Center);
+            Row(title.rectTransform, Padding, TitleHeight, Padding, Padding);
+
+            float top = Padding + TitleHeight + TitleGap;
+            Button resume = elements.NewButton(window, "ResumeButton", "RESUME", UiTheme.Orange, UiTheme.Dark,
+                assets.ResumeRequested);
+            Row((RectTransform)resume.transform, top, ButtonHeight, Padding, Padding);
+            top += ButtonHeight + ButtonGap;
+            Button restart = elements.NewButton(window, "RestartButton", "RESTART", UiTheme.SecondaryButton, UiTheme.Text,
+                assets.RestartRequested);
+            Row((RectTransform)restart.transform, top, ButtonHeight, Padding, Padding);
+            top += ButtonHeight + ButtonGap;
+            Button menu = elements.NewButton(window, "MenuButton", "MENU", UiTheme.SecondaryButton, UiTheme.Text,
+                assets.MenuRequested);
+            Row((RectTransform)menu.transform, top, ButtonHeight, Padding, Padding);
+
+            Pin(window, Center, Vector2.zero, new Vector2(Width, top + ButtonHeight + Padding));
 
             var view = overlay.gameObject.AddComponent<PauseOverlayView>();
             SerializedWiring.Set(view, "_pauseChanged", assets.PauseChanged);
-            SerializedWiring.Set(view, "_resumeRequested", assets.ResumeRequested);
             SerializedWiring.Set(view, "_resumeButton", resume);
-            SerializedWiring.Set(view, "_messageLabel", message);
+        }
+
+        // A tap outside the window resumes. The backdrop is a sibling of the window, not its parent: uGUI passes a
+        // click that nothing handled up to the parents, so a parent would also get the taps on the window itself.
+        private static void BuildResumeBackdrop(Transform overlay, UiAssets assets)
+        {
+            RectTransform backdrop = NewRect(overlay, "Backdrop");
+            Image image = AddBackdrop(backdrop, UiTheme.ResultDim);
+            var button = backdrop.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.None; // the whole screen must not flash on a press
+            button.navigation = new Navigation { mode = Navigation.Mode.None }; // arrow keys stay on the three buttons
+            SerializedWiring.Set(backdrop.gameObject.AddComponent<ButtonChannelRaiser>(), "_channel", assets.ResumeRequested);
         }
 
         // ---- Results ----
