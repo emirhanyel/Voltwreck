@@ -12,6 +12,7 @@ My main goal with this project is to build a complete game from scratch while im
 - Three enemy types: **Chaser** rushes at you, **Gunner** keeps its distance and fires telegraphed shots, **Charger** winds up and dashes.
 - Enemies walk around walls, spread out, and only attack with a clear line.
 - Pick 1 of 3 random upgrades after waves 1-4. There are 8 stackable upgrades: fire rate, damage, max HP, speed, multishot, piercing, healing and HP per kill.
+- Every offer includes at least one damage upgrade while one is available.
 - Game feel: hit-stop, screen shake, hit sparks, explosions, scorch marks and muzzle flash.
 - Wave 5 is a two-phase boss fight with telegraphed attacks and summons.
 
