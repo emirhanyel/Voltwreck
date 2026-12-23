@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: Multishot
   _displayName: Multishot
   _description: +1 projectile per shot
+  _icon: {fileID: 21300000, guid: 3f27dac336e6f264091ca874e3204fe3, type: 3}
   _iconTint: {r: 0.7882353, g: 0.60784316, b: 1, a: 1}
   _maxStacks: 2
   _isDamageUpgrade: 1

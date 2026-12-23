@@ -1,6 +1,7 @@
 using Game.Core.Events;
 using Game.Editor.Art;
 using Game.Editor.Ui;
+using Game.Gameplay.Cameras;
 using Game.Gameplay.Combat;
 using Game.Gameplay.Enemies;
 using Game.Gameplay.Enemies.Boss;
@@ -24,6 +25,7 @@ namespace Game.Editor.Enemies
         public ProjectileLaunchEventChannelSO Launch { get; set; }
         public HealthChangedEventChannelSO HealthChanged { get; set; }
         public BossDefeatedEventChannelSO Defeated { get; set; }
+        public ScreenPositionEventChannelSO Moved { get; set; }
         public EnemySummonEventChannelSO Summon { get; set; }
     }
 
@@ -121,6 +123,8 @@ namespace Game.Editor.Enemies
             var publisher = RobotVisuals.GetOrAdd<BossHealthPublisher>(root);
             SerializedWiring.Set(publisher, "_health", health);
             SerializedWiring.Set(publisher, "_healthChanged", assets.HealthChanged);
+
+            SerializedWiring.Set(RobotVisuals.GetOrAdd<ScreenPositionPublisher>(root), "_positionChanged", assets.Moved);
 
             var boss = RobotVisuals.GetOrAdd<BossController>(root);
             SerializedWiring.Set(boss, "_config", assets.Config);

@@ -23,6 +23,7 @@ GameObject:
   - component: {fileID: 5163049345856630508}
   - component: {fileID: 5728407854570252862}
   - component: {fileID: 5437417114330953188}
+  - component: {fileID: 6157352161902456772}
   m_Layer: 8
   m_Name: Boss
   m_TagString: Untagged
@@ -303,6 +304,19 @@ MonoBehaviour:
   _scaler: {fileID: 5728407854570252862}
   _duration: 0.2
   _startScale: 0.2
+--- !u!114 &6157352161902456772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1802338494814319538}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0f59a70fc011174a893d7f10a05e1f6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Cameras.ScreenPositionPublisher
+  _positionChanged: {fileID: 11400000, guid: 6cebdab9ae52f0540b20c7a58423b7e8, type: 2}
 --- !u!1 &2185064128785726786
 GameObject:
   m_ObjectHideFlags: 0

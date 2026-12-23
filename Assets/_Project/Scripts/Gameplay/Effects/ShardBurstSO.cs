@@ -14,8 +14,8 @@ namespace Game.Gameplay.Effects
         [SerializeField, Min(1)] private int _maxCount = 8;
 
         [Header("Distance flown (world units)")]
-        [SerializeField, Min(0f)] private float _minTravel = 0.8f;
-        [SerializeField, Min(0f)] private float _maxTravel = 1.6f;
+        [SerializeField, Min(0f)] private float _minTravel = 1.12f;
+        [SerializeField, Min(0f)] private float _maxTravel = 2.24f;
 
         public SpriteEffectDefinitionSO Shard => _shard;
         public int MinCount => _minCount;

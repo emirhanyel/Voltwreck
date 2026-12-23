@@ -53,6 +53,7 @@ namespace Game.Tests.EditMode.EditorTools
                 Launch = Create<ProjectileLaunchEventChannelSO>(),
                 HealthChanged = Create<HealthChangedEventChannelSO>(),
                 Defeated = Create<BossDefeatedEventChannelSO>(),
+                Moved = Create<ScreenPositionEventChannelSO>(),
                 Summon = Create<EnemySummonEventChannelSO>(),
             };
         }
@@ -169,6 +170,65 @@ namespace Game.Tests.EditMode.EditorTools
             {
                 Assert.IsFalse(summon.gameObject.activeSelf);
             }
+        }
+
+        [Test]
+        public void DashThatHits_CostsOnlyTheDash_UntilTheRecoveryIsOver()
+        {
+            const float Step = 0.02f;
+            var player = new GameObject("Player") { layer = LayerMask.NameToLayer("Player") };
+            var playerCollider = player.AddComponent<CircleCollider2D>();
+            playerCollider.radius = 0.5f;
+            player.transform.position = new Vector3(1.45f, 0f, 0f); // touches the boss
+            var playerHealth = player.AddComponent<Health>();
+            playerHealth.Initialize(new Stat(100f));
+
+            var enemy = BossAssetFactory.CreateBoss(_assets).GetComponent<Enemy>();
+            enemy.Initialize(_assets.Config, null);
+            enemy.Spawn(player.transform);
+            enemy.GetComponent<Health>().TakeDamage(2500f); // phase 2, which starts with a dash
+            var boss = enemy.GetComponent<BossController>();
+            var contact = enemy.GetComponent<ContactDamage>();
+            var bossCollider = enemy.GetComponent<CircleCollider2D>();
+            Physics2D.SyncTransforms();
+
+            for (int i = 0; i < 500 && boss.State != BossState.Dash; i++)
+            {
+                boss.Step(Step);
+            }
+
+            Assert.AreEqual(BossState.Dash, boss.State);
+            int recoverSteps = 0;
+            while (boss.State == BossState.Dash || boss.State == BossState.Recover)
+            {
+                recoverSteps += boss.State == BossState.Recover ? 1 : 0;
+                Touch();
+                boss.Step(Step);
+            }
+
+            Assert.AreEqual(0.9f, recoverSteps * Step, 0.05f, "the whole recovery was tested");
+            Assert.AreEqual(75f, playerHealth.Model.Current, "25 for the dash, nothing after it");
+
+            Touch();
+            Assert.AreEqual(60f, playerHealth.Model.Current, "normal contact damage is back");
+
+            // What Unity's collision messages and FixedUpdate do in the game.
+            void Touch()
+            {
+                contact.Tick(Step);
+                Assert.IsTrue(bossCollider.IsTouching(playerCollider) || bossCollider.Distance(playerCollider).isOverlapped);
+                contact.TryDamage(playerCollider);
+            }
+        }
+
+        [TestCase(BossState.Approach, 15f)]
+        [TestCase(BossState.WindUp, 15f)]
+        [TestCase(BossState.Dash, 25f)]
+        [TestCase(BossState.Recover, 0f)]
+        [TestCase(BossState.PhaseChange, 15f)]
+        public void ContactRule_DependsOnTheState(BossState state, float expected)
+        {
+            Assert.AreEqual(expected, BossContactRule.Damage(state, 15f, 25f));
         }
 
         [Test]

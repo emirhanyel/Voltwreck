@@ -13,7 +13,8 @@ namespace Game.Editor.Ui
 {
     /// <summary>
     /// Loads the assets of the UI and creates the ones this tool owns: panel sprites, new channels,
-    /// upgrades and the score popup prefab. Existing channels and upgrades are never replaced.
+    /// upgrades, the title's outline material and the score popup prefab. Existing channels and upgrades are never
+    /// replaced; an upgrade without an icon gets one.
     /// </summary>
     internal static class UiAssetLoader
     {
@@ -24,12 +25,14 @@ namespace Game.Editor.Ui
         public const string BossHealthChannelName = "BossHealthChangedChannel";
         public const string BossDefeatedChannelName = "BossDefeatedChannel";
         public const string SummonChannelName = "EnemySummonChannel";
+        public const string BossMovedChannelName = "BossMovedChannel";
 
         private const string PopupPrefabPath = "Assets/_Project/Prefabs/ScorePopup.prefab";
 
         private const string TitleFontName = "Orbitron-Black SDF";
         private const string HeadingFontName = "Orbitron-Bold SDF";
         private const string NumberFontName = "Rajdhani-Bold SDF";
+        private const float TitleOutlineWidth = 0.3f; // of the font's padding; more would be cut off
         private const string BodyFontName = "Rajdhani-SemiBold SDF";
 
         /// <summary>Paths of the TextMeshPro font assets that don't exist yet. They are made by hand.</summary>
@@ -50,7 +53,7 @@ namespace Game.Editor.Ui
         /// <summary>Loads everything, creating what is missing. Throws if an asset it doesn't own is missing.</summary>
         public static UiAssets Load()
         {
-            VoltLabImporter.ImportAll(); // or the enemy icons would be cut at Unity's default borders
+            VoltLabImporter.ImportAll(); // or the pictures would keep Unity's default settings
             var assets = new UiAssets
             {
                 TitleFont = Require<TMP_FontAsset>(FontPath(TitleFontName)),
@@ -58,9 +61,8 @@ namespace Game.Editor.Ui
                 NumberFont = Require<TMP_FontAsset>(FontPath(NumberFontName)),
                 BodyFont = Require<TMP_FontAsset>(FontPath(BodyFontName)),
 
-                Chaser = Require<Sprite>(VoltLabImporter.Folder + "UI/enemy_chaser.png"),
-                Gunner = Require<Sprite>(VoltLabImporter.Folder + "Characters/gunner.png"),
-                Charger = Require<Sprite>(VoltLabImporter.Folder + "Characters/charger.png"),
+                MenuHero = Require<Sprite>(VoltLabImporter.Folder + "UI/menu_hero.png"),
+                Shard = Require<Sprite>(VoltLabImporter.Folder + "Effects/fx_shard.png"),
 
                 RestartRequested = RequireChannel<VoidEventChannelSO>("RestartRequestedChannel"),
                 PauseRequested = RequireChannel<VoidEventChannelSO>("PauseRequestedChannel"),
@@ -87,11 +89,40 @@ namespace Game.Editor.Ui
             assets.BossDefeated = GetOrCreateChannel<BossDefeatedEventChannelSO>(BossDefeatedChannelName);
             assets.SummonRequested = GetOrCreateChannel<EnemySummonEventChannelSO>(SummonChannelName);
             assets.Explosion = Require<SpriteEffectDefinitionSO>(DataFolder + "Effect_Explosion.asset");
+            assets.PlayerMoved = GetOrCreateChannel<ScreenPositionEventChannelSO>("PlayerMovedChannel");
+            assets.BossMoved = GetOrCreateChannel<ScreenPositionEventChannelSO>(BossMovedChannelName);
             assets.UpgradeSet = UpgradeAssetFactory.GetOrCreateSet();
+            UpgradeAssetFactory.AssignMissingIcons(assets.UpgradeSet.CreateList(), UpgradeAssetFactory.LoadIcon);
+            assets.TitleOutline = SaveTitleOutline(assets.TitleFont);
 
             UiSpriteFactory.CreateAll(assets);
             assets.ScorePopupPrefab = SavePopupPrefab(assets.NumberFont);
             return assets;
+        }
+
+        // A material preset: the font's own material with an outline. Always rewritten, so it follows the font; the
+        // file stays the same one, so references to it survive.
+        private static Material SaveTitleOutline(TMP_FontAsset font)
+        {
+            string path = FontFolder + TitleFontName + " Outline.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(font.material);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            ShaderUtilities.GetShaderPropertyIDs(); // the ids below are empty until TextMesh Pro has looked them up
+            material.shader = font.material.shader;
+            material.CopyPropertiesFromMaterial(font.material);
+            material.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            material.SetColor(ShaderUtilities.ID_OutlineColor, UiTheme.Dark);
+
+            // The outline grows equally to both sides of the edge; moving the edge out keeps the letters' own width.
+            material.SetFloat(ShaderUtilities.ID_OutlineWidth, TitleOutlineWidth);
+            material.SetFloat(ShaderUtilities.ID_FaceDilate, TitleOutlineWidth);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         // Saving over an existing prefab keeps its GUID, so references to it survive.

@@ -17,15 +17,23 @@ namespace Game.Editor.Ui
         public TMP_FontAsset NumberFont { get; set; }
         public TMP_FontAsset BodyFont { get; set; }
 
+        /// <summary>The title font with a dark outline.</summary>
+        public Material TitleOutline { get; set; }
+
         // Sprites
         public Sprite PanelFill { get; set; }
         public Sprite PanelBorder { get; set; }
         public Sprite Segment { get; set; }
         public Sprite PipReached { get; set; }
         public Sprite PipPending { get; set; }
-        public Sprite Chaser { get; set; }
-        public Sprite Gunner { get; set; }
-        public Sprite Charger { get; set; }
+        public Sprite PlateFill { get; set; }
+        public Sprite PlateBorder { get; set; }
+        public Sprite PlateBorderThick { get; set; }
+        public Sprite CircleFill { get; set; }
+        public Sprite CircleRing { get; set; }
+        public Sprite CellFill { get; set; }
+        public Sprite MenuHero { get; set; }
+        public Sprite Shard { get; set; }
 
         // Channels
         public GamePhaseChangedEventChannelSO PhaseChanged { get; set; }
@@ -42,6 +50,8 @@ namespace Game.Editor.Ui
         public HealthChangedEventChannelSO PlayerHealthChanged { get; set; }
         public EnemyKilledEventChannelSO EnemyKilled { get; set; }
         public FloatEventChannelSO ArenaLeftEdgeChanged { get; set; }
+        public ScreenPositionEventChannelSO PlayerMoved { get; set; }
+        public ScreenPositionEventChannelSO BossMoved { get; set; }
         public BoolEventChannelSO MouseBlockedChanged { get; set; }
 
         public VoidEventChannelSO WaveCleared { get; set; }

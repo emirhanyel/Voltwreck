@@ -9,7 +9,7 @@ namespace Game.Tests.EditMode.UI
     {
         private static UpgradeInfo Upgrade(string name, int stacks)
         {
-            return new UpgradeInfo(name, name, string.Empty, Color.white, stacks, 3);
+            return new UpgradeInfo(name, name, string.Empty, null, Color.white, stacks, 3);
         }
 
         [Test]

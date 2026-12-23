@@ -74,8 +74,8 @@ namespace Game.Gameplay.Upgrades
         private UpgradeInfo CreateInfo(int index)
         {
             UpgradeDefinitionSO upgrade = _upgrades[index];
-            return new UpgradeInfo(upgrade.Id, upgrade.DisplayName, upgrade.Description, upgrade.IconTint,
-                _stacks[index], upgrade.MaxStacks);
+            return new UpgradeInfo(upgrade.Id, upgrade.DisplayName, upgrade.Description, upgrade.Icon,
+                upgrade.IconTint, _stacks[index], upgrade.MaxStacks);
         }
     }
 }

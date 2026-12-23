@@ -15,8 +15,10 @@ MonoBehaviour:
   _id: ArmorPlating
   _displayName: Armor Plating
   _description: +25 max HP and heal 25
+  _icon: {fileID: 21300000, guid: 7ed2c552da4008b4a987adfb3f4a4eea, type: 3}
   _iconTint: {r: 0.41960785, g: 0.8901961, b: 1, a: 1}
   _maxStacks: 3
+  _isDamageUpgrade: 0
   _effect:
     _kind: 0
     _stat: 2

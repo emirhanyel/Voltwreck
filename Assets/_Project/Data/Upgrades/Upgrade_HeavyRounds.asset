@@ -15,6 +15,7 @@ MonoBehaviour:
   _id: HeavyRounds
   _displayName: Heavy Rounds
   _description: +50% damage
+  _icon: {fileID: 21300000, guid: 2bef13652476b254cac4791bab743975, type: 3}
   _iconTint: {r: 1, g: 0.3019608, b: 0.36862746, a: 1}
   _maxStacks: 2
   _isDamageUpgrade: 1

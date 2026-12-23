@@ -37,6 +37,14 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(waves, "_phaseChanged", assets.PhaseChanged);
             SerializedWiring.Set(waves, "_waveCleared", assets.WaveCleared);
 
+            GameObject player = Find<PlayerController>().gameObject;
+            if (!player.TryGetComponent(out ScreenPositionPublisher position))
+            {
+                position = player.AddComponent<ScreenPositionPublisher>();
+            }
+
+            SerializedWiring.Set(position, "_positionChanged", assets.PlayerMoved);
+
             WireUpgrades(manager, assets);
             WireBoss(manager, waves, assets);
 

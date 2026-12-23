@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Game.Core.Stats;
+using Game.Editor.Art;
 using Game.Editor.Ui;
 using Game.Gameplay.Upgrades;
 using UnityEditor;
@@ -9,7 +11,7 @@ namespace Game.Editor.Upgrades
 {
     /// <summary>
     /// Creates the upgrade assets with their starting values. Assets that already exist keep their values, so
-    /// balancing them in the Inspector is safe. Mark Damage Upgrades adds only the damage mark to them.
+    /// balancing them in the Inspector is safe; only an empty icon is filled in. Mark Damage Upgrades adds only the damage mark to them.
     /// </summary>
     internal static class UpgradeAssetFactory
     {
@@ -65,6 +67,37 @@ namespace Game.Editor.Upgrades
             }
 
             return marked;
+        }
+
+        /// <summary>
+        /// Gives every upgrade without an icon the picture that belongs to its id. Writes only that field, and never
+        /// replaces an icon.
+        /// </summary>
+        /// <param name="upgrades">The upgrades to check.</param>
+        /// <param name="load">Finds the picture of an id, or null if there is none.</param>
+        /// <returns>How many got an icon.</returns>
+        internal static int AssignMissingIcons(IReadOnlyList<UpgradeDefinitionSO> upgrades, System.Func<string, Sprite> load)
+        {
+            int assigned = 0;
+            foreach (UpgradeDefinitionSO upgrade in upgrades)
+            {
+                Sprite icon = upgrade.Icon == null ? load(upgrade.Id) : null;
+                if (icon != null)
+                {
+                    SerializedWiring.Set(upgrade, "_icon", icon);
+                    EditorUtility.SetDirty(upgrade);
+                    assigned++;
+                }
+            }
+
+            return assigned;
+        }
+
+        /// <summary>The picture of an upgrade id, e.g. icon_rapid_fire for RapidFire. Null if there is none.</summary>
+        internal static Sprite LoadIcon(string id)
+        {
+            string name = Regex.Replace(id, "(?<=[a-z])(?=[A-Z])", "_").ToLowerInvariant();
+            return AssetDatabase.LoadAssetAtPath<Sprite>($"{VoltLabImporter.Folder}UI/icon_{name}.png");
         }
 
         /// <summary>Loads the upgrade set. If there is none, creates it together with its missing upgrades.</summary>

@@ -36,6 +36,19 @@ namespace Game.Editor.Ui
             Edit(target, field, property => property.colorValue = value);
         }
 
+        /// <summary>Sets an array of colors.</summary>
+        public static void Set(Object target, string field, Color[] values)
+        {
+            Edit(target, field, property =>
+            {
+                property.arraySize = values.Length;
+                for (int i = 0; i < values.Length; i++)
+                {
+                    property.GetArrayElementAtIndex(i).colorValue = values[i];
+                }
+            });
+        }
+
         /// <summary>Sets a bool.</summary>
         public static void Set(Object target, string field, bool value)
         {

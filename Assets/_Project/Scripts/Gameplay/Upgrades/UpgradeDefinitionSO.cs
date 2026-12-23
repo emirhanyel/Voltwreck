@@ -14,6 +14,9 @@ namespace Game.Gameplay.Upgrades
         [Tooltip("Short: it gets two lines on the card.")]
         [SerializeField] private string _description;
 
+        [Tooltip("White picture on the card, tinted with the color below. Rebuild UI fills it in when it is empty.")]
+        [SerializeField] private Sprite _icon;
+
         [SerializeField] private Color _iconTint = Color.white;
 
         [Tooltip("How many times it can be picked in one run. 0 = no limit.")]
@@ -32,6 +35,9 @@ namespace Game.Gameplay.Upgrades
 
         /// <summary>Effect text on the card.</summary>
         public string Description => _description;
+
+        /// <summary>White picture on the card, or null.</summary>
+        public Sprite Icon => _icon;
 
         /// <summary>Color of the icon.</summary>
         public Color IconTint => _iconTint;

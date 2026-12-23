@@ -13,6 +13,9 @@ namespace Game.Editor.Ui
     /// </remarks>
     internal sealed class UiElements
     {
+        /// <summary>The visible part of a button; the button itself is only its touch area.</summary>
+        public const string VisualName = "Visual";
+
         private readonly UiAssets _assets;
 
         public UiElements(UiAssets assets)
@@ -126,45 +129,100 @@ namespace Game.Editor.Ui
             return fill.rectTransform;
         }
 
+        /// <summary>A panel with two cut corners and an accent border, for windows and cards.</summary>
+        public RectTransform NewPlate(Transform parent, string name, Color color, Color accent)
+        {
+            Image fill = NewSliced(parent, name, _assets.PlateFill, color);
+            NewSliced(fill.transform, "Border", _assets.PlateBorder, accent);
+            return fill.rectTransform;
+        }
+
         /// <summary>
-        /// A button that raises a channel. The returned object is its touch area; the visible shape is a child
+        /// A filled button that raises a channel. The returned object is its touch area; the visible shape is a child
         /// and can be smaller.
         /// </summary>
         /// <param name="parent">Parent object.</param>
         /// <param name="name">Object name.</param>
-        /// <param name="label">Text, or null for none.</param>
-        /// <param name="accent">Fill color of a filled button; border and text color of an outlined one.</param>
-        /// <param name="isFilled">Filled for the main action, outlined for others.</param>
+        /// <param name="label">Text.</param>
+        /// <param name="color">Color of its face. The lip is a darker version of it.</param>
+        /// <param name="labelColor">Color of the text.</param>
         /// <param name="channel">Raised on click.</param>
         /// <param name="inset">How much smaller the visible shape is on each side.</param>
-        public Button NewButton(Transform parent, string name, string label, Color accent, bool isFilled,
+        public Button NewButton(Transform parent, string name, string label, Color color, Color labelColor,
             VoidEventChannelSO channel, Vector2 inset = default)
         {
-            // Invisible, but still catches touches.
-            Image area = NewImage(parent, name, null, Color.clear);
-            area.raycastTarget = true;
+            Image area = NewTouchArea(parent, name);
+            RectTransform visual = NewRect(area.transform, VisualName);
+            visual.offsetMin = inset;
+            visual.offsetMax = -inset;
+            Image face = AddLippedFace(visual, color, out _);
+            NewText(face.transform, "Label", label, _assets.HeadingFont, UiTheme.ButtonTextSize, labelColor,
+                TextAlignmentOptions.Center);
 
-            Image shape = NewSliced(area.transform, "Shape", _assets.PanelFill, isFilled ? accent : UiTheme.Panel);
+            Button button = AddButton(area, face, channel);
+            var press = area.gameObject.AddComponent<ButtonPress>();
+            SerializedWiring.Set(press, "_face", face.rectTransform);
+            SerializedWiring.Set(press, "_depth", UiTheme.LipHeight);
+            return button;
+        }
+
+        /// <summary>A dark, outlined button without text, for an icon.</summary>
+        /// <inheritdoc cref="NewButton"/>
+        public Button NewOutlinedButton(Transform parent, string name, Color accent, VoidEventChannelSO channel,
+            Vector2 inset)
+        {
+            Image area = NewTouchArea(parent, name);
+            Image shape = NewSliced(area.transform, VisualName, _assets.PanelFill, UiTheme.Panel);
             shape.rectTransform.offsetMin = inset;
             shape.rectTransform.offsetMax = -inset;
-            if (!isFilled)
-            {
-                NewSliced(shape.transform, "Border", _assets.PanelBorder, accent);
-            }
+            NewSliced(shape.transform, "Border", _assets.PanelBorder, accent);
+            return AddButton(area, shape, channel);
+        }
 
-            if (!string.IsNullOrEmpty(label))
-            {
-                NewText(shape.transform, "Label", label, _assets.HeadingFont, UiTheme.ButtonTextSize,
-                    isFilled ? UiTheme.Dark : accent, TextAlignmentOptions.Center);
-            }
+        /// <summary>Fills a rectangle with a button face, a light line on its top and the darker lip below it.</summary>
+        /// <returns>The face, which covers everything but the lip.</returns>
+        public Image AddLippedFace(RectTransform parent, Color color, out Image lip)
+        {
+            // As large as the face and lower, so it only shows below and not in the cut corner on top.
+            lip = NewSliced(parent, "Lip", _assets.PlateFill, LipColor.Of(color));
+            lip.rectTransform.offsetMax = Vector2.down * UiTheme.LipHeight;
+            Image face = NewSliced(parent, "Face", _assets.PlateFill, color);
+            face.rectTransform.offsetMin = Vector2.up * UiTheme.LipHeight;
 
+            // Ends before the cut corner.
+            Row(NewImage(face.transform, "Light", null, UiTheme.ButtonLight).rectTransform, 6f, 4f, 10f, 30f);
+            return face;
+        }
+
+        /// <summary>Lines up the children of a rectangle in a row, each keeping its own size.</summary>
+        public static void AddRowLayout(RectTransform row, TextAnchor alignment, float spacing)
+        {
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = alignment;
+            layout.spacing = spacing;
+            layout.childControlWidth = false;
+            layout.childControlHeight = false;
+            layout.childForceExpandWidth = false;
+            layout.childForceExpandHeight = false;
+        }
+
+        // Invisible, but still catches touches.
+        private static Image NewTouchArea(Transform parent, string name)
+        {
+            Image area = NewImage(parent, name, null, Color.clear);
+            area.raycastTarget = true;
+            return area;
+        }
+
+        private static Button AddButton(Image area, Image face, VoidEventChannelSO channel)
+        {
             var button = area.gameObject.AddComponent<Button>();
-            button.targetGraphic = shape;
+            button.targetGraphic = face;
             ColorBlock colors = button.colors;
             colors.normalColor = Color.white;
             colors.selectedColor = Color.white;
             colors.highlightedColor = new Color(0.88f, 0.88f, 0.88f);
-            colors.pressedColor = new Color(0.7f, 0.7f, 0.7f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
             colors.disabledColor = Color.white; // disabled only while a panel slides in; no gray flash
             button.colors = colors;
 
@@ -172,7 +230,8 @@ namespace Game.Editor.Ui
             return button;
         }
 
-        private static Image NewSliced(Transform parent, string name, Sprite sprite, Color color)
+        /// <summary>An image whose corners keep their size while the middle stretches.</summary>
+        public static Image NewSliced(Transform parent, string name, Sprite sprite, Color color)
         {
             Image image = NewImage(parent, name, sprite, color);
             image.type = Image.Type.Sliced;

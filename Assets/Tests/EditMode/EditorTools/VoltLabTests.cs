@@ -101,6 +101,13 @@ namespace Game.Tests.EditMode.EditorTools
         [Test]
         public void Arena_ShowsTheTheme()
         {
+            // The saved scene is already converted, and the menu keeps a theme it finds.
+            var existing = Object.FindAnyObjectByType<ArenaThemeView>(FindObjectsInactive.Include);
+            if (existing != null)
+            {
+                Object.DestroyImmediate(existing.gameObject);
+            }
+
             VoltLabScene.Apply(_assets);
 
             var floor = GameObject.Find("Floor").GetComponent<SpriteRenderer>();

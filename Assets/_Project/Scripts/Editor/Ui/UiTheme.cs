@@ -10,12 +10,24 @@ namespace Game.Editor.Ui
     /// </remarks>
     internal static class UiTheme
     {
-        public static readonly Color Panel = new Color32(0x0F, 0x12, 0x18, 0xF5); // 96%, looks like 86% in the mockup
-        public static readonly Color MenuDim = new Color32(0x0F, 0x12, 0x18, 0xE0); // 88%, looks like about 72%: the arena stays visible
-        public static readonly Color Dark = new Color32(0x0F, 0x12, 0x18, 0xFF);
+        public static readonly Color Panel = new Color32(0x14, 0x15, 0x2E, 0xEB); // 92%, over the running game
+        public static readonly Color Window = new Color32(0x1A, 0x1C, 0x40, 0xFF);
+        public static readonly Color Card = new Color32(0x20, 0x22, 0x4A, 0xFF);
+        public static readonly Color StatCell = new Color32(0x2A, 0x2D, 0x60, 0xFF);
+
+        // The same navy at three strengths: the arena stays visible behind the menu, less behind the others.
+        public static readonly Color MenuDim = new Color32(0x11, 0x12, 0x2C, 0xD1); // 82%
+        public static readonly Color ResultDim = new Color32(0x11, 0x12, 0x2C, 0xE6); // 90%
+        public static readonly Color ScreenDim = new Color32(0x11, 0x12, 0x2C, 0xED); // 93%
+        public static readonly Color BannerStrip = new Color32(0x11, 0x12, 0x2C, 0xD9); // 85%
+
+        public static readonly Color Dark = new Color32(0x14, 0x15, 0x2E, 0xFF); // text on bright buttons
         public static readonly Color Text = new Color32(0xF2, 0xF5, 0xF8, 0xFF);
-        public static readonly Color Muted = new Color32(0x8B, 0x95, 0xA3, 0xFF);
-        public static readonly Color MutedLight = new Color32(0xA9, 0xB2, 0xBE, 0xFF);
+        public static readonly Color Muted = new Color32(0x9A, 0x9E, 0xD6, 0xFF);
+        public static readonly Color MutedLight = new Color32(0xC6, 0xC9, 0xEE, 0xFF);
+        public static readonly Color SecondaryButton = new Color32(0x6A, 0x6F, 0xC0, 0xFF);
+        public static readonly Color PipAvailable = new Color32(0x3C, 0x40, 0x80, 0xFF);
+        public static readonly Color ButtonLight = new Color(1f, 1f, 1f, 0.5f); // the thin line on top
         public static readonly Color Cyan = new Color32(0x6B, 0xE3, 0xFF, 0xFF);
         public static readonly Color Orange = new Color32(0xFF, 0xB0, 0x40, 0xFF);
         public static readonly Color Red = new Color32(0xFF, 0x4D, 0x5E, 0xFF);
@@ -24,10 +36,12 @@ namespace Game.Editor.Ui
         public static readonly Color Gunner = new Color32(0x8A, 0xE8, 0xFF, 0xFF);
         public static readonly Color Charger = new Color32(0xC9, 0x9B, 0xFF, 0xFF);
         public static readonly Color SegmentBack = new Color32(0xF2, 0xF5, 0xF8, 0x0A); // 4%, looks like about 17%
-        public static readonly Color StatCell = new Color32(0xF2, 0xF5, 0xF8, 0x04); // 1.5%, looks like about 9%
 
         // How strong the thin accent border of a panel is.
         public const float BorderAlpha = 0.6f;
+
+        /// <summary>Height of the dark edge under a button, and how far a press pushes it down.</summary>
+        public const float LipHeight = 10f;
 
         // At least 44 dp on phones; see the remarks for the conversion.
         public const float TouchTarget = 110f;

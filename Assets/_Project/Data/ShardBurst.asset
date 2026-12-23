@@ -15,5 +15,5 @@ MonoBehaviour:
   _shard: {fileID: 11400000, guid: 16291762c7f55384bb613ad4e6b454b3, type: 2}
   _minCount: 6
   _maxCount: 8
-  _minTravel: 0.8
-  _maxTravel: 1.6
+  _minTravel: 1.12
+  _maxTravel: 2.24

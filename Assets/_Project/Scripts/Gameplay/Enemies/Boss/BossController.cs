@@ -53,6 +53,9 @@ namespace Game.Gameplay.Enemies.Boss
         private Transform _target;
         private bool _hitTargetThisDash;
 
+        /// <summary>What it is doing, for tests.</summary>
+        internal BossState State => _brain.State;
+
         /// <summary>At the player, along a coming or running dash, or zero (keep the facing) while standing still.</summary>
         public Vector2 FacingDirection
         {
@@ -146,7 +149,12 @@ namespace Game.Gameplay.Enemies.Boss
                 return;
             }
 
-            float deltaTime = Time.fixedDeltaTime;
+            Step(Time.fixedDeltaTime);
+        }
+
+        /// <summary>One physics step. EditMode tests call it directly, because FixedUpdate doesn't run there.</summary>
+        internal void Step(float deltaTime)
+        {
             Vector2 targetPosition = _target.position;
             Vector2 toTarget = targetPosition - _body.position;
             _navigator.UpdateNavigation(targetPosition, deltaTime);
@@ -166,9 +174,10 @@ namespace Game.Gameplay.Enemies.Boss
                 _cue.SetBaseColor(_config.PhaseTwoTint);
             }
 
-            if (previousState == BossState.Dash && _brain.State != BossState.Dash)
+            if (_brain.State != previousState)
             {
-                _contactDamage.SetDamage(_baseContactDamage.Value);
+                _contactDamage.SetDamage(
+                    BossContactRule.Damage(_brain.State, _baseContactDamage.Value, _config.DashDamage));
             }
 
             // Before the shot: it resets the wind-up scale, which also moves the muzzle.
@@ -199,7 +208,6 @@ namespace Game.Gameplay.Enemies.Boss
 
                 case BossAttack.Dash:
                     _hitTargetThisDash = false;
-                    _contactDamage.SetDamage(_config.DashDamage);
                     break;
             }
         }

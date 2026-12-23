@@ -15,8 +15,10 @@ MonoBehaviour:
   _id: RepairKit
   _displayName: Repair Kit
   _description: Heal 40 HP
+  _icon: {fileID: 21300000, guid: 893f0554d00286f44a28b50a56ae21ad, type: 3}
   _iconTint: {r: 0.29411766, g: 0.8901961, b: 0.5411765, a: 1}
   _maxStacks: 0
+  _isDamageUpgrade: 0
   _effect:
     _kind: 1
     _stat: 0

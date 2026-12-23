@@ -1,11 +1,9 @@
 using Game.Core.Events;
 using Game.UI.Hud;
 using Game.UI.Layout;
-using Game.UI.Menu;
 using Game.UI.Pause;
 using Game.UI.Popups;
 using Game.UI.Results;
-using Game.UI.Upgrades;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,7 +21,7 @@ namespace Game.Editor.Ui
         private const int SegmentCount = 10;
         private const int BossSegmentCount = 12;
         private const float SegmentGap = 6f;
-        private const int UpgradeCardCount = 3;
+        private const int ConfettiCount = 40;
         private const float Margin = 30f;
         private const int PopupSortingOrder = 20; // above the player, enemies and effects
 
@@ -54,11 +52,11 @@ namespace Game.Editor.Ui
             touchControls.SetAsFirstSibling();
             var elements = new UiElements(assets);
             BuildHud(canvas, elements, assets);
-            BuildUpgradeSelect(canvas, elements, assets);
+            UiUpgradeBuilder.Build(canvas, elements, assets);
             BuildPauseOverlay(canvas, elements, assets);
             BuildResultPanel(canvas, elements, assets, isVictory: false);
             BuildResultPanel(canvas, elements, assets, isVictory: true);
-            BuildMainMenu(canvas, elements, assets);
+            UiMenuBuilder.Build(canvas, elements, assets);
         }
 
         /// <summary>Creates the score popup in the open scene, to be saved as a prefab.</summary>
@@ -106,6 +104,7 @@ namespace Game.Editor.Ui
 
             AddHealthBar(panel, assets, assets.PlayerHealthChanged, value, SegmentCount, Padding, 70f,
                 UiTheme.Green, UiTheme.Orange, UiTheme.Red);
+            AddFader(panel, assets);
         }
 
         // Between the HP and score panels, also on a 4:3 tablet, and above the wave banner.
@@ -113,8 +112,11 @@ namespace Game.Editor.Ui
         {
             const float Padding = 24f;
 
-            RectTransform panel = elements.NewPanel(hud, "BossPanel", UiTheme.Red);
-            Pin(panel, TopCenter, new Vector2(0f, -Margin), new Vector2(BarWidth(BossSegmentCount) + Padding * 2f, 92f));
+            // Two objects, because each one's CanvasGroup has its own owner: whether there is a boss, and the fade.
+            RectTransform root = NewRect(hud, "BossPanel", typeof(CanvasGroup), typeof(HealthBarVisibility));
+            Pin(root, TopCenter, new Vector2(0f, -Margin), new Vector2(BarWidth(BossSegmentCount) + Padding * 2f, 92f));
+            SerializedWiring.Set(root.GetComponent<HealthBarVisibility>(), "_healthChanged", assets.BossHealthChanged);
+            RectTransform panel = elements.NewPanel(root, "Panel", UiTheme.Red);
 
             TMP_Text title = NewText(panel, "Title", "BOSS", assets.HeadingFont, UiTheme.LabelSize, UiTheme.Red,
                 TextAlignmentOptions.Left);
@@ -127,8 +129,16 @@ namespace Game.Editor.Ui
             AddHealthBar(panel, assets, assets.BossHealthChanged, value, BossSegmentCount, Padding, 46f,
                 UiTheme.Orange, UiTheme.Red, UiTheme.Red);
 
+            AddFader(panel, assets);
+        }
+
+        // Fades the panel while the player or the boss is under it.
+        private static void AddFader(RectTransform panel, UiAssets assets)
+        {
             panel.gameObject.AddComponent<CanvasGroup>();
-            SerializedWiring.Set(panel.gameObject.AddComponent<HealthBarVisibility>(), "_healthChanged", assets.BossHealthChanged);
+            var fader = panel.gameObject.AddComponent<HudPanelFader>();
+            SerializedWiring.Set(fader, "_playerMoved", assets.PlayerMoved);
+            SerializedWiring.Set(fader, "_bossMoved", assets.BossMoved);
         }
 
         private static float SegmentPitch => UiSpriteFactory.SegmentSize.x - UiSpriteFactory.SegmentLean + SegmentGap;
@@ -186,15 +196,9 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(killsView, "_label", kills);
             SerializedWiring.Set(killsView, "_format", "KILLS {0}");
 
-            RectTransform pips = NewRect(panel, "WavePips", typeof(HorizontalLayoutGroup), typeof(WavePipsView));
+            RectTransform pips = NewRect(panel, "WavePips", typeof(WavePipsView));
             Pin(pips, BottomRight, new Vector2(-Padding, 18f), new Vector2(180f, PipSize));
-            var layout = pips.GetComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleRight;
-            layout.spacing = 6f;
-            layout.childControlWidth = false;
-            layout.childControlHeight = false;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
+            AddRowLayout(pips, TextAnchor.MiddleRight, 6f);
 
             Image pip = NewImage(pips, "Pip", assets.PipPending, UiTheme.Muted);
             Pin(pip.rectTransform, Center, Vector2.zero, new Vector2(PipSize, PipSize));
@@ -205,12 +209,13 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(view, "_pendingSprite", assets.PipPending);
             SerializedWiring.Set(view, "_reachedColor", UiTheme.Cyan);
             SerializedWiring.Set(view, "_pendingColor", UiTheme.Muted);
+            AddFader(panel, assets);
         }
 
         private static void BuildPauseButton(Transform hud, UiElements elements, UiAssets assets)
         {
             const float VisibleInset = 17f;
-            Button button = elements.NewButton(hud, "PauseButton", null, UiTheme.Cyan, false, assets.PauseRequested,
+            Button button = elements.NewOutlinedButton(hud, "PauseButton", UiTheme.Cyan, assets.PauseRequested,
                 Vector2.one * VisibleInset);
 
             // The touch area reaches closer to the corner than the visible button.
@@ -229,8 +234,10 @@ namespace Game.Editor.Ui
         private static void BuildWaveBanner(Transform hud, UiAssets assets)
         {
             RectTransform banner = NewRect(hud, "WaveBanner", typeof(CanvasGroup), typeof(WaveBannerView));
-            // Below the arena's top wall, which is too light behind the text.
-            Pin(banner, TopCenter, new Vector2(0f, -125f), new Vector2(560f, 150f));
+            Pin(banner, TopCenter, new Vector2(0f, -125f), new Vector2(760f, 160f)); // below the boss bar
+
+            // Behind the text, which would be hard to read over the boss.
+            NewSliced(banner, "Strip", assets.PlateFill, UiTheme.BannerStrip);
 
             TMP_Text wave = NewText(banner, "Wave", "WAVE 1", assets.TitleFont, UiTheme.TitleSize, UiTheme.Orange,
                 TextAlignmentOptions.Center);
@@ -246,107 +253,12 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(view, "_subtitleLabel", incoming);
         }
 
-        // ---- Upgrades ----
-
-        private static void BuildUpgradeSelect(Transform canvas, UiElements elements, UiAssets assets)
-        {
-            const float TitleHeight = 100f;
-            const float HealthTop = 112f;
-            const float HealthHeight = 52f;
-            const float CardsTop = 200f;
-            const float Gap = 36f;
-            var cardSize = new Vector2(480f, 440f);
-            float width = cardSize.x * UpgradeCardCount + Gap * (UpgradeCardCount - 1);
-
-            RectTransform root = NewRect(canvas, "UpgradeSelect", typeof(CanvasGroup));
-            AddBackdrop(root, UiTheme.MenuDim);
-            RectTransform window = Pin(NewRect(root, "Window"), Center, Vector2.zero,
-                new Vector2(width, CardsTop + cardSize.y));
-
-            TMP_Text title = NewText(window, "Title", "CHOOSE AN UPGRADE", assets.TitleFont, UiTheme.TitleSize,
-                UiTheme.Orange, TextAlignmentOptions.Center);
-            Row(title.rectTransform, 0f, TitleHeight);
-            TMP_Text health = NewText(window, "Health", "HP 100 / 100", assets.NumberFont, UiTheme.NumberSize,
-                UiTheme.Text, TextAlignmentOptions.Center);
-            Row(health.rectTransform, HealthTop, HealthHeight);
-
-            // A layout group, so fewer than three cards stay centered.
-            RectTransform row = Row(NewRect(window, "Cards", typeof(HorizontalLayoutGroup)), CardsTop, cardSize.y);
-            var layout = row.GetComponent<HorizontalLayoutGroup>();
-            layout.childAlignment = TextAnchor.MiddleCenter;
-            layout.spacing = Gap;
-            layout.childControlWidth = false;
-            layout.childControlHeight = false;
-            layout.childForceExpandWidth = false;
-            layout.childForceExpandHeight = false;
-
-            var cards = new Object[UpgradeCardCount];
-            for (int i = 0; i < UpgradeCardCount; i++)
-            {
-                cards[i] = BuildUpgradeCard(row, elements, assets, $"Card_{i + 1}", cardSize);
-            }
-
-            var view = root.gameObject.AddComponent<UpgradeSelectView>();
-            SerializedWiring.Set(view, "_upgradeOffered", assets.UpgradeOffered);
-            SerializedWiring.Set(view, "_phaseChanged", assets.PhaseChanged);
-            SerializedWiring.Set(view, "_upgradeChosen", assets.UpgradeChosen);
-            SerializedWiring.Set(view, "_window", window);
-            SerializedWiring.Set(view, "_healthLabel", health);
-            SerializedWiring.Set(view, "_cards", cards);
-        }
-
-        private static UpgradeCardView BuildUpgradeCard(Transform row, UiElements elements, UiAssets assets,
-            string name, Vector2 size)
-        {
-            const float Padding = 32f;
-            const float IconSize = 88f;
-
-            RectTransform card = elements.NewPanel(row, name, UiTheme.Cyan);
-            Pin(card, Center, Vector2.zero, size);
-            card.GetComponent<Image>().raycastTarget = true; // the whole card is the button
-
-            Image icon = NewImage(card, "Icon", assets.PipReached, UiTheme.Cyan);
-            Pin(icon.rectTransform, TopCenter, new Vector2(0f, -44f), Vector2.one * IconSize);
-            TMP_Text title = NewText(card, "Name", "UPGRADE", assets.HeadingFont, UiTheme.ButtonTextSize, UiTheme.Text,
-                TextAlignmentOptions.Center);
-            Row(title.rectTransform, 158f, 50f, Padding, Padding);
-            TMP_Text description = NewText(card, "Description", "Effect", assets.BodyFont, UiTheme.NumberSize,
-                UiTheme.MutedLight, TextAlignmentOptions.Center);
-            description.textWrappingMode = TextWrappingModes.Normal;
-            Row(description.rectTransform, 222f, 110f, Padding, Padding);
-            TMP_Text stacks = NewText(card, "Stacks", "OWNED 0 / 3", assets.HeadingFont, UiTheme.LabelSize, UiTheme.Muted,
-                TextAlignmentOptions.Center);
-            Row(stacks.rectTransform, 366f, 40f, Padding, Padding);
-
-            // The border shows the state, because tinting the dark panel would hardly be visible. Its own color is
-            // the upgrade's, and the button multiplies it.
-            var border = card.Find("Border").GetComponent<Image>();
-            var button = card.gameObject.AddComponent<Button>();
-            button.targetGraphic = border;
-            ColorBlock colors = button.colors;
-            colors.normalColor = new Color(1f, 1f, 1f, UiTheme.BorderAlpha);
-            colors.disabledColor = colors.normalColor; // disabled only while the screen slides in
-            colors.highlightedColor = Color.white;
-            colors.selectedColor = Color.white;
-            colors.pressedColor = new Color(0.7f, 0.7f, 0.7f);
-            button.colors = colors;
-
-            var view = card.gameObject.AddComponent<UpgradeCardView>();
-            SerializedWiring.Set(view, "_button", button);
-            SerializedWiring.Set(view, "_icon", icon);
-            SerializedWiring.Set(view, "_border", border);
-            SerializedWiring.Set(view, "_nameLabel", title);
-            SerializedWiring.Set(view, "_descriptionLabel", description);
-            SerializedWiring.Set(view, "_stacksLabel", stacks);
-            return view;
-        }
-
         // ---- Pause ----
 
         private static void BuildPauseOverlay(Transform canvas, UiElements elements, UiAssets assets)
         {
             RectTransform overlay = NewRect(canvas, "PauseOverlay", typeof(CanvasGroup));
-            Image backdrop = AddBackdrop(overlay, UiTheme.MenuDim);
+            Image backdrop = AddBackdrop(overlay, UiTheme.ScreenDim);
             var resume = overlay.gameObject.AddComponent<Button>();
             resume.targetGraphic = backdrop;
             resume.transition = Selectable.Transition.None; // the whole screen must not flash on a press
@@ -360,8 +272,8 @@ namespace Game.Editor.Ui
 
             // Small and far below the text, so it isn't hit by accident. As a child of the overlay it gets its
             // clicks first, and the overlay never sees them.
-            Button menu = elements.NewButton(overlay, "MenuButton", "MENU", UiTheme.MutedLight, false,
-                assets.MenuRequested, new Vector2(15f, 18f));
+            Button menu = elements.NewButton(overlay, "MenuButton", "MENU", UiTheme.SecondaryButton,
+                UiTheme.Text, assets.MenuRequested, new Vector2(15f, 18f));
             Pin((RectTransform)menu.transform, BottomCenter, new Vector2(0f, 60f),
                 new Vector2(260f, UiTheme.TouchTarget));
 
@@ -377,7 +289,7 @@ namespace Game.Editor.Ui
         private static void BuildResultPanel(Transform canvas, UiElements elements, UiAssets assets, bool isVictory)
         {
             const float Padding = 50f;
-            const float GridHeight = 280f;
+            const float GridHeight = 300f;
             const float UpgradesHeight = 40f;
             const float ButtonHeight = 120f;
             const float Gap = 20f;
@@ -386,8 +298,13 @@ namespace Game.Editor.Ui
 
             Color accent = isVictory ? UiTheme.Cyan : UiTheme.Orange;
             RectTransform root = NewRect(canvas, isVictory ? "VictoryPanel" : "GameOverPanel", typeof(CanvasGroup));
-            AddBackdrop(root, UiTheme.MenuDim);
-            RectTransform window = elements.NewPanel(root, "Window", isVictory ? UiTheme.Cyan : UiTheme.Red);
+            AddBackdrop(root, UiTheme.ResultDim);
+            if (isVictory)
+            {
+                BuildConfetti(root, assets); // before the window, so it never covers the numbers
+            }
+
+            RectTransform window = elements.NewPlate(root, "Window", UiTheme.Window, isVictory ? UiTheme.Cyan : UiTheme.Red);
 
             TMP_Text label = NewText(window, "Label", isVictory ? "VICTORY" : "RUN OVER", assets.HeadingFont, 32f,
                 isVictory ? UiTheme.Cyan : UiTheme.Red, TextAlignmentOptions.Center);
@@ -410,6 +327,7 @@ namespace Game.Editor.Ui
             top += Gap;
             RectTransform grid = Row(NewRect(window, "Stats"), top, GridHeight, Padding, Padding);
             TMP_Text score = BuildStat(grid, assets, "Score", "SCORE", 0, 1);
+            score.color = UiTheme.Orange;
             TMP_Text kills = BuildStat(grid, assets, "Kills", "KILLS", 1, 1);
             TMP_Text time = BuildStat(grid, assets, "Time", "TIME", 0, 0);
             TMP_Text fourth = isVictory
@@ -424,9 +342,10 @@ namespace Game.Editor.Ui
 
             RectTransform buttons = Row(NewRect(window, "Buttons"), top, ButtonHeight, Padding, Padding);
             Button main = elements.NewButton(buttons, isVictory ? "PlayAgainButton" : "RetryButton",
-                isVictory ? "PLAY AGAIN" : "RETRY", accent, true, assets.RestartRequested);
+                isVictory ? "PLAY AGAIN" : "RETRY", accent, UiTheme.Dark, assets.RestartRequested);
             Cell((RectTransform)main.transform, 0f, MainButtonShare, 0f, 1f, 10f);
-            Button menu = elements.NewButton(buttons, "MenuButton", "MENU", UiTheme.MutedLight, false, assets.MenuRequested);
+            Button menu = elements.NewButton(buttons, "MenuButton", "MENU", UiTheme.SecondaryButton, UiTheme.Text,
+                assets.MenuRequested);
             Cell((RectTransform)menu.transform, MainButtonShare, 1f, 0f, 1f, 10f);
 
             Pin(window, Center, Vector2.zero, new Vector2(Width, top + ButtonHeight + Padding));
@@ -447,111 +366,40 @@ namespace Game.Editor.Ui
             }
         }
 
+        private static void BuildConfetti(Transform root, UiAssets assets)
+        {
+            RectTransform confetti = NewRect(root, "Confetti", typeof(ConfettiPool), typeof(ConfettiBurst));
+            Image piece = NewImage(confetti, "Piece", assets.Shard, Color.white);
+            Pin(piece.rectTransform, Center, Vector2.zero, new Vector2(40f, 40f));
+            var template = piece.gameObject.AddComponent<ConfettiPiece>();
+            piece.gameObject.SetActive(false); // only copied, never shown
+
+            var pool = confetti.GetComponent<ConfettiPool>();
+            SerializedWiring.Set(pool, "_template", template);
+            SerializedWiring.Set(pool, "_defaultCapacity", ConfettiCount);
+            SerializedWiring.Set(pool, "_prewarmCount", ConfettiCount);
+
+            var burst = confetti.GetComponent<ConfettiBurst>();
+            SerializedWiring.Set(burst, "_runEnded", assets.RunEnded);
+            SerializedWiring.Set(burst, "_pool", pool);
+            SerializedWiring.Set(burst, "_count", ConfettiCount);
+            SerializedWiring.Set(burst, "_colors",
+                new[] { UiTheme.Cyan, UiTheme.Orange, UiTheme.Red, UiTheme.Green, UiTheme.Charger });
+        }
+
         // One cell of the 2 x 2 grid. Row 1 is the upper one, because anchors count from the bottom.
         private static TMP_Text BuildStat(Transform grid, UiAssets assets, string name, string label, int column, int row)
         {
-            Image cell = NewImage(grid, name, null, UiTheme.StatCell);
+            Image cell = NewSliced(grid, name, assets.CellFill, UiTheme.StatCell);
             Cell(cell.rectTransform, column * 0.5f, (column + 1) * 0.5f, row * 0.5f, (row + 1) * 0.5f, 10f);
 
             TMP_Text caption = NewText(cell.transform, "Label", label, assets.HeadingFont, UiTheme.LabelSize, UiTheme.Muted,
                 TextAlignmentOptions.Center);
-            Row(caption.rectTransform, 12f, 34f);
-            TMP_Text value = NewText(cell.transform, "Value", "0", assets.NumberFont, 60f, UiTheme.Text,
+            Row(caption.rectTransform, 10f, 34f);
+            TMP_Text value = NewText(cell.transform, "Value", "0", assets.NumberFont, 72f, UiTheme.Text,
                 TextAlignmentOptions.Center);
-            Row(value.rectTransform, 46f, 64f);
+            Row(value.rectTransform, 44f, 78f);
             return value;
-        }
-
-        // ---- Main menu ----
-
-        private static void BuildMainMenu(Transform canvas, UiElements elements, UiAssets assets)
-        {
-            RectTransform menu = NewRect(canvas, "MainMenu", typeof(CanvasGroup));
-            AddBackdrop(menu, UiTheme.MenuDim);
-            RectTransform safeArea = NewRect(menu, "SafeArea", typeof(SafeAreaFitter));
-
-            // Columns in fractions of the width, so they also fit a 4:3 tablet.
-            RectTransform left = Column(NewRect(safeArea, "Left"), 0.05f, 0.53f, 640f);
-            string cyan = ColorUtility.ToHtmlStringRGB(UiTheme.Cyan);
-            string orange = ColorUtility.ToHtmlStringRGB(UiTheme.Orange);
-            TMP_Text logo = NewText(left, "Logo", $"<color=#{cyan}>VOLT</color><color=#{orange}>WRECK</color>",
-                assets.TitleFont, 150f, Color.white, TextAlignmentOptions.Left);
-            Row(logo.rectTransform, 0f, 170f);
-            TMP_Text tagline = NewText(left, "Tagline", "SURVIVE THE ROBOT WAVES", assets.HeadingFont, 36f,
-                UiTheme.MutedLight, TextAlignmentOptions.Left);
-            tagline.characterSpacing = 8f;
-            Row(tagline.rectTransform, 174f, 50f);
-
-            Button play = elements.NewButton(left, "PlayButton", "PLAY", UiTheme.Orange, true, assets.PlayRequested);
-            Pin((RectTransform)play.transform, TopLeft, new Vector2(0f, -290f), new Vector2(520f, 160f));
-            var playLabel = play.GetComponentInChildren<TMP_Text>();
-            playLabel.font = assets.TitleFont;
-            playLabel.fontSizeMax = 72f;
-
-            GameObject touchHints = BuildHints(left, assets, "TouchHints",
-                "Drag left side to move", "Hold anywhere else to aim & fire");
-            GameObject desktopHints = BuildHints(left, assets, "DesktopHints",
-                "WASD to move", "Mouse to aim, hold left click to fire");
-
-            BuildEnemyList(safeArea, elements, assets);
-
-            TMP_Text version = NewText(safeArea, "Version", "v0.0.0", assets.BodyFont, UiTheme.LabelSize, UiTheme.Muted,
-                TextAlignmentOptions.BottomRight);
-            Pin(version.rectTransform, BottomRight, new Vector2(-Margin, 16f), new Vector2(300f, 40f));
-
-            var view = menu.gameObject.AddComponent<MainMenuView>();
-            SerializedWiring.Set(view, "_phaseChanged", assets.PhaseChanged);
-            SerializedWiring.Set(view, "_playButton", play);
-            SerializedWiring.Set(view, "_touchHints", touchHints);
-            SerializedWiring.Set(view, "_desktopHints", desktopHints);
-            SerializedWiring.Set(view, "_versionLabel", version);
-        }
-
-        private static GameObject BuildHints(Transform column, UiAssets assets, string name, string move, string aim)
-        {
-            RectTransform hints = Row(NewRect(column, name), 500f, 110f);
-            string[] lines = { move, aim };
-            for (int i = 0; i < lines.Length; i++)
-            {
-                RectTransform row = Row(NewRect(hints, $"Hint_{i + 1}"), i * 56f, 50f);
-                Image bullet = NewImage(row, "Bullet", assets.PipReached, UiTheme.Cyan);
-                Pin(bullet.rectTransform, MiddleLeft, new Vector2(4f, 0f), new Vector2(20f, 20f));
-                TMP_Text text = NewText(row, "Text", lines[i], assets.BodyFont, 40f, UiTheme.Text, TextAlignmentOptions.Left);
-                text.rectTransform.offsetMin = new Vector2(42f, 0f);
-            }
-
-            return hints.gameObject;
-        }
-
-        private static void BuildEnemyList(Transform safeArea, UiElements elements, UiAssets assets)
-        {
-            RectTransform panel = Column(elements.NewPanel(safeArea, "EnemyPanel", UiTheme.Cyan), 0.57f, 0.95f, 600f);
-            TMP_Text title = NewText(panel, "Title", "KNOW YOUR ENEMY", assets.HeadingFont, 36f, UiTheme.Cyan,
-                TextAlignmentOptions.Left);
-            Row(title.rectTransform, 34f, 48f, 36f, 36f);
-
-            BuildEnemy(panel, assets, 0, assets.Chaser, UiTheme.Chaser, "CHASER", "Runs straight at you.");
-            BuildEnemy(panel, assets, 1, assets.Gunner, UiTheme.Gunner, "GUNNER", "Keeps its distance and shoots.");
-            BuildEnemy(panel, assets, 2, assets.Charger, UiTheme.Charger, "CHARGER", "Winds up, then dashes. Sidestep!");
-        }
-
-        private static void BuildEnemy(Transform panel, UiAssets assets, int index, Sprite sprite, Color nameColor,
-            string name, string text)
-        {
-            RectTransform row = Row(NewRect(panel, name), 106f + index * 156f, 140f, 36f, 36f);
-            Image icon = NewImage(row, "Icon", sprite, Color.white); // the art has its own colors
-            icon.preserveAspect = true;
-            Pin(icon.rectTransform, MiddleLeft, Vector2.zero, new Vector2(130f, 90f));
-
-            // Preserve Aspect aligns the sprite to the pivot; centered, the narrow and wide robots line up.
-            icon.rectTransform.pivot = Center;
-            icon.rectTransform.anchoredPosition = new Vector2(65f, 0f);
-
-            TMP_Text title = NewText(row, "Name", name, assets.HeadingFont, 34f, nameColor, TextAlignmentOptions.Left);
-            Row(title.rectTransform, 24f, 44f, 160f);
-            TMP_Text description = NewText(row, "Description", text, assets.BodyFont, UiTheme.BodySize, UiTheme.MutedLight,
-                TextAlignmentOptions.Left);
-            Row(description.rectTransform, 70f, 44f, 160f);
         }
     }
 }

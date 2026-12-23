@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Gameplay::Game.Gameplay.Effects.SpriteEffectDefinitionSO
   _sprite: {fileID: 21300000, guid: 38b9ff27a5d018d4db34c1bf2b3b10fc, type: 3}
   _color: {r: 1, g: 1, b: 1, a: 1}
-  _startScale: 1.5
-  _endScale: 0.7
+  _startScale: 2.4
+  _endScale: 1.12
   _holdDuration: 0.15
   _fadeDuration: 0.25
   _randomRotation: 1

@@ -6,8 +6,10 @@ using Game.Core.Events;
 using Game.Editor.Ui;
 using Game.Gameplay.Enemies.Boss;
 using Game.Gameplay.Upgrades;
+using Game.UI.Common;
 using Game.UI.Hud;
 using Game.UI.Popups;
+using Game.UI.Results;
 using Game.UI.Touch;
 using Game.UI.Upgrades;
 using NUnit.Framework;
@@ -188,18 +190,41 @@ namespace Game.Tests.EditMode.EditorTools
             }
         }
 
-        [TestCase(1, 3, "OWNED 1 / 3")]
-        [TestCase(2, 0, "OWNED 2")]
-        public void UpgradeCard_ShowsTheUpgrade(int stacks, int maxStacks, string expectedStacks)
+        [TestCase(1, 3, 3)]
+        [TestCase(0, 2, 2)]
+        [TestCase(2, 0, 0)]
+        public void UpgradeCard_ShowsTheUpgrade(int stacks, int maxStacks, int expectedPips)
         {
             UpgradeCardView card = _canvas.GetComponentInChildren<UpgradeCardView>(true);
 
-            card.Show(new UpgradeInfo("id", "Rapid Fire", "+20% fire rate", Color.red, stacks, maxStacks));
+            card.Show(new UpgradeInfo("id", "Other", "Other", null, Color.green, 1, 1));
+            card.Show(new UpgradeInfo("id", "Rapid Fire", "+20% fire rate", _assets.Shard, Color.red, stacks, maxStacks));
 
             Assert.AreEqual("RAPID FIRE", card.transform.Find("Name").GetComponent<TMP_Text>().text);
             Assert.AreEqual("+20% fire rate", card.transform.Find("Description").GetComponent<TMP_Text>().text);
-            Assert.AreEqual(expectedStacks, card.transform.Find("Stacks").GetComponent<TMP_Text>().text);
-            Assert.AreEqual(Color.red, card.transform.Find("Icon").GetComponent<Graphic>().color);
+            var icon = card.transform.Find("Badge/Icon").GetComponent<Image>();
+            Assert.IsTrue(icon.enabled);
+            Assert.AreEqual(_assets.Shard, icon.sprite);
+            Assert.AreEqual(Color.red, icon.color);
+            Assert.AreEqual(Color.red, card.transform.Find("Pick/Face").GetComponent<Graphic>().color);
+
+            Image[] pips = card.transform.Find("Pips").GetComponentsInChildren<Image>(false);
+            Assert.AreEqual(expectedPips, pips.Length);
+            for (int i = 0; i < pips.Length; i++)
+            {
+                Assert.AreEqual(i < stacks, pips[i].color == Color.red, $"diamond {i}");
+            }
+        }
+
+        [Test]
+        public void UpgradeCard_IsTheOnlyRaycastTargetOnIt()
+        {
+            UpgradeCardView card = _canvas.GetComponentInChildren<UpgradeCardView>(true);
+
+            foreach (Graphic graphic in card.GetComponentsInChildren<Graphic>(true))
+            {
+                Assert.AreEqual(graphic.gameObject == card.gameObject, graphic.raycastTarget, graphic.name);
+            }
         }
 
         [Test]
@@ -212,7 +237,7 @@ namespace Game.Tests.EditMode.EditorTools
                 CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
                 Assert.AreEqual("\u0130", "i".ToUpper(), "the culture must be active");
 
-                card.Show(new UpgradeInfo("id", "Rapid Fire", "+20% fire rate", Color.red, 1, 3));
+                card.Show(new UpgradeInfo("id", "Rapid Fire", "+20% fire rate", null, Color.red, 1, 3));
             }
             finally
             {
@@ -233,15 +258,71 @@ namespace Game.Tests.EditMode.EditorTools
             }
         }
 
-        [TestCase("CHASER", "FF8A8A")]
-        [TestCase("GUNNER", "8AE8FF")]
-        [TestCase("CHARGER", "C99BFF")]
-        public void MainMenu_TintsEnemyName_NotItsIcon(string enemy, string expected)
+        [Test]
+        public void Play_CatchesTaps_WhileItsPictureIsStillHidden()
         {
-            Transform row = _canvas.Find("MainMenu/SafeArea/EnemyPanel/" + enemy);
+            Transform play = _canvas.Find("MainMenu/SafeArea/Left/PlayButton");
+            var picture = play.Find("Visual").GetComponent<CanvasGroup>();
 
-            Assert.AreEqual(Color.white, row.Find("Icon").GetComponent<Graphic>().color);
-            Assert.AreEqual(expected, ColorUtility.ToHtmlStringRGB(row.Find("Name").GetComponent<Graphic>().color));
+            Assert.IsTrue(play.GetComponent<Graphic>().raycastTarget);
+            Assert.IsNull(play.GetComponent<CanvasGroup>(), "the fade must not be on the touch area");
+            Assert.IsNotNull(picture);
+            Assert.AreEqual(new Vector2(520f, 160f), ((RectTransform)play).sizeDelta);
+        }
+
+        [TestCase("MainMenu/SafeArea/Left/PlayButton")]
+        [TestCase("VictoryPanel/Window/Buttons/PlayAgainButton")]
+        [TestCase("GameOverPanel/Window/Buttons/RetryButton")]
+        [TestCase("GameOverPanel/Window/Buttons/MenuButton")]
+        [TestCase("PauseOverlay/MenuButton")]
+        public void Button_HasALipBelowItsFace(string path)
+        {
+            Transform button = _canvas.Find(path);
+            var face = (RectTransform)button.Find("Visual/Face");
+            var lip = (RectTransform)button.Find("Visual/Lip");
+
+            Assert.AreEqual(10f, face.offsetMin.y);
+            Assert.AreEqual(-10f, lip.offsetMax.y);
+            Assert.Less(lip.GetSiblingIndex(), face.GetSiblingIndex(), "behind the face");
+            Assert.IsNotNull(button.GetComponent<ButtonPress>());
+        }
+
+        [TestCase("PauseOverlay/MenuButton")]
+        [TestCase("Hud/PauseButton")]
+        public void SmallButtons_KeepTheirTouchSize(string path)
+        {
+            Assert.GreaterOrEqual(((RectTransform)_canvas.Find(path)).sizeDelta.y, 110f);
+            Assert.GreaterOrEqual(((RectTransform)_canvas.Find(path)).sizeDelta.x, 110f);
+        }
+
+        [TestCase("Hud/HealthPanel")]
+        [TestCase("Hud/ScorePanel")]
+        [TestCase("Hud/BossPanel/Panel")]
+        public void HudPanel_Fades_WithItsOwnCanvasGroup(string path)
+        {
+            Transform panel = _canvas.Find(path);
+
+            Assert.IsNotNull(panel.GetComponent<HudPanelFader>());
+            Assert.IsNull(panel.GetComponent<HealthBarVisibility>(), "it sets the alpha too");
+        }
+
+        [Test]
+        public void Confetti_IsOnlyOnTheVictoryPanel_BehindTheWindow()
+        {
+            ConfettiBurst[] bursts = _canvas.GetComponentsInChildren<ConfettiBurst>(true);
+
+            Assert.AreEqual(1, bursts.Length);
+            Assert.AreEqual("VictoryPanel", bursts[0].transform.parent.name);
+            Assert.Less(bursts[0].transform.GetSiblingIndex(), _canvas.Find("VictoryPanel/Window").GetSiblingIndex());
+        }
+
+        [TestCase("GameOverPanel/Window")]
+        [TestCase("VictoryPanel/Window")]
+        [TestCase("UpgradeSelect/Window")]
+        [TestCase("MainMenu/SafeArea/Left")]
+        public void Screen_FitsA20To9Phone(string path)
+        {
+            Assert.LessOrEqual(((RectTransform)_canvas.Find(path)).sizeDelta.y, 900f);
         }
 
         [TestCase("GameOverPanel", "FF4D5E")]
@@ -293,6 +374,11 @@ namespace Game.Tests.EditMode.EditorTools
             {
                 // Lives in the scene and goes away with it.
                 return UiBuilder.CreateScorePopup(TMP_Settings.defaultFontAsset).GetComponent<ScorePopup>();
+            }
+
+            if (type == typeof(Material))
+            {
+                return TMP_Settings.defaultFontAsset.material;
             }
 
             Object created = type == typeof(Sprite)

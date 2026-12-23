@@ -16,7 +16,7 @@ MonoBehaviour:
   _color: {r: 1, g: 1, b: 1, a: 1}
   _startScale: 0.35
   _endScale: 1
-  _holdDuration: 0
-  _fadeDuration: 0.3
+  _holdDuration: 0.08
+  _fadeDuration: 0.14
   _randomRotation: 1
   _sortingOrder: 4

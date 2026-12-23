@@ -123,7 +123,7 @@ namespace Game.Editor.Art
             if (shard == null)
             {
                 shard = ScriptableObject.CreateInstance<SpriteEffectDefinitionSO>();
-                SetEffect(shard, LoadSprite(Effects + "fx_shard.png"), 1.5f, 0.7f, SpriteOrder.Explosion);
+                SetEffect(shard, LoadSprite(Effects + "fx_shard.png"), 2.4f, 1.12f, SpriteOrder.Explosion);
                 SerializedWiring.Set(shard, "_holdDuration", 0.15f);
                 SerializedWiring.Set(shard, "_fadeDuration", 0.25f);
                 AssetDatabase.CreateAsset(shard, EffectPath);

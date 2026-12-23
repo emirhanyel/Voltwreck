@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Game.Editor.Ui
 {
     /// <summary>
-    /// Draws the UI shapes (cut-corner panel, slanted segment, diamonds) as white PNG sprites with smooth
+    /// Draws the UI shapes (cut-corner panels, circle, stat cell, slanted segment, diamonds) as white PNG sprites with smooth
     /// edges. White, so every Image can tint them. Panels are 9-sliced: the corners keep their size while
     /// the middle stretches.
     /// </summary>
@@ -21,6 +21,13 @@ namespace Game.Editor.Ui
         private const int PanelCut = 24 * Scale;
         private const int PanelSlice = 26 * Scale; // slightly more than the cut
         private const float PanelStroke = 2f * Scale; // about 1 dp on a phone
+
+        private const float PlateStroke = 3f * Scale;
+        private const float ThickStroke = 9f * Scale;
+        private const int CircleSize = 144 * Scale;
+        private const int CellSize = 32 * Scale;
+        private const float CellRadius = 10f * Scale;
+        private const int CellSlice = 12 * Scale;
 
         private const int SegmentSlant = 12 * Scale;
         private const int PipSize = 28 * Scale;
@@ -44,6 +51,21 @@ namespace Game.Editor.Ui
             assets.PanelFill = Create("ui_panel_fill", PanelSize, PanelSize, panel, 0f, PanelSlice);
             assets.PanelBorder = Create("ui_panel_border", PanelSize, PanelSize, panel, PanelStroke, PanelSlice);
 
+            // Windows, cards and buttons are cut on two corners.
+            var plate = new[]
+            {
+                new Vector2(PanelCut, 0f), new Vector2(PanelSize, 0f), new Vector2(PanelSize, PanelSize - PanelCut),
+                new Vector2(PanelSize - PanelCut, PanelSize), new Vector2(0f, PanelSize), new Vector2(0f, PanelCut),
+            };
+            assets.PlateFill = Create("ui_plate_fill", PanelSize, PanelSize, plate, 0f, PanelSlice);
+            assets.PlateBorder = Create("ui_plate_border", PanelSize, PanelSize, plate, PlateStroke, PanelSlice);
+            assets.PlateBorderThick = Create("ui_plate_border_thick", PanelSize, PanelSize, plate, ThickStroke, PanelSlice);
+
+            Vector2[] circle = RoundedSquare(CircleSize, CircleSize * 0.5f);
+            assets.CircleFill = Create("ui_circle_fill", CircleSize, CircleSize, circle, 0f, 0);
+            assets.CircleRing = Create("ui_circle_ring", CircleSize, CircleSize, circle, PlateStroke, 0);
+            assets.CellFill = Create("ui_cell_fill", CellSize, CellSize, RoundedSquare(CellSize, CellRadius), 0f, CellSlice);
+
             int width = (int)SegmentSize.x * Scale;
             int height = (int)SegmentSize.y * Scale;
             var segment = new[]
@@ -61,6 +83,25 @@ namespace Game.Editor.Ui
             };
             assets.PipReached = Create("ui_pip_filled", PipSize, PipSize, diamond, 0f, 0);
             assets.PipPending = Create("ui_pip_outline", PipSize, PipSize, diamond, PipStroke, 0);
+        }
+
+        // Corners of a square with round corners, counter-clockwise. A radius of half the size makes a circle.
+        private static Vector2[] RoundedSquare(float size, float radius)
+        {
+            const int StepsPerCorner = 16;
+            var corners = new Vector2[4 * StepsPerCorner];
+            for (int i = 0; i < corners.Length; i++)
+            {
+                int corner = i / StepsPerCorner; // from the top right one
+                float x = corner == 0 || corner == 3 ? size - radius : radius;
+                float y = corner < 2 ? size - radius : radius;
+
+                // Half a step in, so that a circle never has the same point twice.
+                float angle = (corner + (i % StepsPerCorner + 0.5f) / StepsPerCorner) * Mathf.PI * 0.5f;
+                corners[i] = new Vector2(x + Mathf.Cos(angle) * radius, y + Mathf.Sin(angle) * radius);
+            }
+
+            return corners;
         }
 
         private static Sprite Create(string name, int width, int height, Vector2[] corners, float stroke, int slice)

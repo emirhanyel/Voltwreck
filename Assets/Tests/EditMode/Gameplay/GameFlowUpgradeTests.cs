@@ -42,7 +42,7 @@ namespace Game.Tests.EditMode.Gameplay
 
         private static UpgradeInfo Upgrade(string id, int stacks = 1)
         {
-            return new UpgradeInfo(id, id, string.Empty, Color.white, stacks, 3);
+            return new UpgradeInfo(id, id, string.Empty, null, Color.white, stacks, 3);
         }
 
         private void PickUpgrade(string id, int stacks = 1)

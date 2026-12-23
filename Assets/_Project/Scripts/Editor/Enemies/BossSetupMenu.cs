@@ -173,6 +173,7 @@ namespace Game.Editor.Enemies
                 Launch = UiAssetLoader.Require<ProjectileLaunchEventChannelSO>(DataFolder + "EnemyProjectileLaunchChannel.asset"),
                 HealthChanged = UiAssetLoader.GetOrCreateChannel<HealthChangedEventChannelSO>(UiAssetLoader.BossHealthChannelName),
                 Defeated = UiAssetLoader.GetOrCreateChannel<BossDefeatedEventChannelSO>(UiAssetLoader.BossDefeatedChannelName),
+                Moved = UiAssetLoader.GetOrCreateChannel<ScreenPositionEventChannelSO>(UiAssetLoader.BossMovedChannelName),
                 Summon = UiAssetLoader.GetOrCreateChannel<EnemySummonEventChannelSO>(UiAssetLoader.SummonChannelName),
             };
         }

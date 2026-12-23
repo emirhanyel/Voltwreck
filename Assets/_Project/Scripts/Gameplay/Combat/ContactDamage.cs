@@ -48,7 +48,13 @@ namespace Game.Gameplay.Combat
 
         private void FixedUpdate()
         {
-            _cooldown.Tick(Time.fixedDeltaTime);
+            Tick(Time.fixedDeltaTime);
+        }
+
+        /// <summary>Runs the cooldown. EditMode tests call it directly, because FixedUpdate doesn't run there.</summary>
+        internal void Tick(float deltaTime)
+        {
+            _cooldown.Tick(deltaTime);
         }
 
         // Called by Unity on the physics step the two colliders start touching.
@@ -63,7 +69,8 @@ namespace Game.Gameplay.Combat
             TryDamage(collision.collider);
         }
 
-        private void TryDamage(Collider2D other)
+        /// <summary>Damages the owner of a touching collider if it is a target and the cooldown is over.</summary>
+        internal void TryDamage(Collider2D other)
         {
             if (_damage <= 0f || !_cooldown.IsDone)
             {

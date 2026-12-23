@@ -39,7 +39,7 @@ namespace Game.Editor.Art
 
         /// <summary>
         /// One atlas for characters and effects, so they batch. The arena stays out: it is one big picture. Rotation
-        /// and tight packing are off, because UI Images (the menu's enemy list) can't show such sprites.
+        /// and tight packing are off, because UI Images (the confetti) can't show such sprites.
         /// </summary>
         public static void SetUpAtlas()
         {
