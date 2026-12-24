@@ -44,7 +44,7 @@ namespace Game.Bootstrap.Saving
                 return;
             }
 
-            ISaveStore store = StoreOverride ?? new PlayerPrefsSaveStore();
+            ISaveStore store = StoreOverride ?? SaveStoreFactory.Create(Application.platform);
             _settings = new AudioSettingsStore(store);
             _records = new RecordStore(store);
         }

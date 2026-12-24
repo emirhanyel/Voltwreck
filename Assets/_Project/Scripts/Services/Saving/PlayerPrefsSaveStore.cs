@@ -2,10 +2,10 @@ using UnityEngine;
 
 namespace Game.Services.Saving
 {
-    /// <summary>Saves with Unity's PlayerPrefs: SharedPreferences on Android, the browser's IndexedDB on WebGL.</summary>
+    /// <summary>Saves with Unity's PlayerPrefs, which is SharedPreferences on Android.</summary>
     /// <remarks>
-    /// On WebGL the data belongs to the page's address, so a build uploaded to a new address starts empty.
-    /// If the storage is full, the game goes on with the values in memory.
+    /// Not for WebGL builds: there the data belongs to the page's address, which itch.io changes with every upload.
+    /// <see cref="BrowserSaveStore"/> replaces it. If the storage is full, the game goes on with the values in memory.
     /// </remarks>
     public sealed class PlayerPrefsSaveStore : ISaveStore
     {

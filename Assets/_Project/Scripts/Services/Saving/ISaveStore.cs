@@ -5,12 +5,12 @@ namespace Game.Services.Saving
     {
         /// <summary>Reads a whole number.</summary>
         /// <param name="key">One of <see cref="SaveKeys"/>.</param>
-        /// <param name="fallback">Returned if the key is missing or holds another type.</param>
+        /// <param name="fallback">Returned if the key is missing or its value is not valid.</param>
         int GetInt(string key, int fallback);
 
         /// <summary>Reads a decimal number.</summary>
         /// <param name="key">One of <see cref="SaveKeys"/>.</param>
-        /// <param name="fallback">Returned if the key is missing or holds another type.</param>
+        /// <param name="fallback">Returned if the key is missing or its value is not valid.</param>
         float GetFloat(string key, float fallback);
 
         /// <summary>Changes a whole number in memory. Call <see cref="Save"/> to keep it.</summary>
