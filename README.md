@@ -1,5 +1,7 @@
 # Voltwreck
 
+[![Tests](https://github.com/emirhanyel/Voltwreck/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/emirhanyel/Voltwreck/actions/workflows/tests.yml)
+
 [![Play Voltwreck on itch.io](https://img.shields.io/badge/Play%20Voltwreck-itch.io-FA5C5C?style=for-the-badge&logo=itch.io&logoColor=white)](https://yelapps.itch.io/voltwreck) [![My puzzle game: Botsplosion](https://img.shields.io/badge/My%20puzzle%20game-Botsplosion-7B61FF?style=for-the-badge&logo=itch.io&logoColor=white)](https://yelapps.itch.io/botsplosion)
 
 Voltwreck is a 2D top-down arena shooter I'm developing with Unity. You fight your way through waves of hostile robots in a closed arena.
