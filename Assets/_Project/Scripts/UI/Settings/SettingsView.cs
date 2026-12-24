@@ -11,7 +11,7 @@ namespace Game.UI.Settings
     /// </summary>
     /// <remarks>
     /// Volumes are sent on every slider step, so they are heard at once. Saving is requested only when a change is
-    /// finished: on release, on a toggle, or when the screen closes in the middle of a drag.
+    /// finished: on release, on a toggle, or when the screen closes or the app is paused in the middle of a drag.
     /// Android back arrives as the Escape key. The pause request it also causes is ignored by the game flow, which is
     /// in the menu or already paused while this screen is open.
     /// </remarks>
@@ -101,6 +101,15 @@ namespace Game.UI.Settings
             {
                 _back.performed -= OnBack;
                 _back.Dispose();
+            }
+        }
+
+        // Unity message: Android and iOS going to the background, where the app can be closed without a warning.
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+            {
+                SaveMove();
             }
         }
 

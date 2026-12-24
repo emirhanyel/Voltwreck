@@ -199,6 +199,25 @@ namespace Game.Tests.EditMode.EditorTools
             Assert.AreEqual(0, _clicks);
         }
 
+        // On a phone the app can be closed in the background, so letting go of the slider may never come.
+        [Test]
+        public void PausingTheApp_InTheMiddleOfADrag_SavesOnce()
+        {
+            _assets.SettingsOpenRequested.Raise();
+            VolumeSlider slider = Slider("MusicRow");
+            Press(slider);
+            slider.value = 10f;
+
+            Invoke(_view, "OnApplicationPause", false);
+            Assert.AreEqual(0, _saved.Count, "not when coming back");
+            Invoke(_view, "OnApplicationPause", true);
+            Assert.AreEqual(1, _saved.Count);
+            Assert.AreEqual(0.5f, _saved[0].MusicVolume);
+
+            Release(slider);
+            Assert.AreEqual(1, _saved.Count, "nothing new to save");
+        }
+
         [Test]
         public void Closing_SelectsTheButtonItWasOpenedWith()
         {
@@ -272,9 +291,10 @@ namespace Game.Tests.EditMode.EditorTools
             slider.OnMove(new AxisEventData(null) { moveDir = direction });
         }
 
-        private static void Invoke(object target, string message)
+        private static void Invoke(object target, string message, params object[] arguments)
         {
-            target.GetType().GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(target, null);
+            target.GetType().GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(target, arguments);
         }
     }
 }
