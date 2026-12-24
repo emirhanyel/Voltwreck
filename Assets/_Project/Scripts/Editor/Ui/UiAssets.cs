@@ -63,6 +63,16 @@ namespace Game.Editor.Ui
         public BossDefeatedEventChannelSO BossDefeated { get; set; }
         public EnemySummonEventChannelSO SummonRequested { get; set; }
 
+        // Settings and records
+        public VoidEventChannelSO SettingsOpenRequested { get; set; }
+        public VoidEventChannelSO SettingsCloseRequested { get; set; }
+        public VoidEventChannelSO UiClicked { get; set; }
+        public FloatEventChannelSO MusicVolumeChanged { get; set; }
+        public FloatEventChannelSO SfxVolumeChanged { get; set; }
+        public AudioSettingsEventChannelSO AudioSettingsLoaded { get; set; }
+        public AudioSettingsEventChannelSO AudioSettingsChanged { get; set; }
+        public RunRecordsEventChannelSO RecordsChanged { get; set; }
+
         // Data
         public SpriteEffectDefinitionSO Explosion { get; set; }
         public UpgradeSetSO UpgradeSet { get; set; }

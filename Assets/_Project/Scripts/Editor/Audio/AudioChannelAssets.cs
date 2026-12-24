@@ -19,6 +19,11 @@ namespace Game.Editor.Audio
         public FloatEventChannelSO MusicVolumeChanged { get; set; }
         public FloatEventChannelSO SfxVolumeChanged { get; set; }
 
+        // Clicks of the settings screen
+        public VoidEventChannelSO SettingsOpenRequested { get; set; }
+        public VoidEventChannelSO SettingsCloseRequested { get; set; }
+        public VoidEventChannelSO UiClicked { get; set; }
+
         public ProjectileLaunchEventChannelSO EnemyLaunch { get; set; }
         public ProjectileHitEventChannelSO ProjectileHit { get; set; }
         public EnemyKilledEventChannelSO EnemyKilled { get; set; }
@@ -43,8 +48,13 @@ namespace Game.Editor.Audio
                 DashWindUp = UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>("DashWindUpChannel"),
                 BossTelegraph = UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>(UiAssetLoader.BossTelegraphChannelName),
                 BossPhaseTwo = UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>(UiAssetLoader.BossPhaseTwoChannelName),
-                MusicVolumeChanged = UiAssetLoader.GetOrCreateChannel<FloatEventChannelSO>("MusicVolumeChannel"),
-                SfxVolumeChanged = UiAssetLoader.GetOrCreateChannel<FloatEventChannelSO>("SfxVolumeChannel"),
+                MusicVolumeChanged = UiAssetLoader.GetOrCreateChannel<FloatEventChannelSO>(UiAssetLoader.MusicVolumeChannelName),
+                SfxVolumeChanged = UiAssetLoader.GetOrCreateChannel<FloatEventChannelSO>(UiAssetLoader.SfxVolumeChannelName),
+                SettingsOpenRequested =
+                    UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>(UiAssetLoader.SettingsOpenChannelName),
+                SettingsCloseRequested =
+                    UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>(UiAssetLoader.SettingsCloseChannelName),
+                UiClicked = UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>(UiAssetLoader.UiClickChannelName),
 
                 EnemyLaunch = Require<ProjectileLaunchEventChannelSO>("EnemyProjectileLaunchChannel"),
                 ProjectileHit = Require<ProjectileHitEventChannelSO>("ProjectileHitChannel"),
@@ -86,6 +96,13 @@ namespace Game.Editor.Audio
             SerializedWiring.Set(events, "_pauseChanged", PauseChanged);
             SerializedWiring.Set(events, "_musicVolumeChanged", MusicVolumeChanged);
             SerializedWiring.Set(events, "_sfxVolumeChanged", SfxVolumeChanged);
+            WireClicks(events, SettingsOpenRequested, SettingsCloseRequested, UiClicked);
+        }
+
+        /// <summary>Connects the clicks of the settings screen. Rebuild UI does this too, as it creates the screen.</summary>
+        public static void WireClicks(GameAudioEvents events, params VoidEventChannelSO[] channels)
+        {
+            SerializedWiring.Set(events, "_uiClicks", channels);
         }
 
         private static T Require<T>(string name) where T : UnityEngine.ScriptableObject

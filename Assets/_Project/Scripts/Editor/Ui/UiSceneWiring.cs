@@ -1,4 +1,7 @@
+using Game.Bootstrap.Audio;
+using Game.Bootstrap.Saving;
 using Game.Editor.Art;
+using Game.Editor.Audio;
 using Game.Gameplay.Cameras;
 using Game.Gameplay.Effects;
 using Game.Gameplay.Enemies.Boss;
@@ -16,10 +19,11 @@ using UnityEngine.EventSystems;
 namespace Game.Editor.Ui
 {
     /// <summary>Connects the scene's existing objects to the new channels and adds the upgrade manager, the
-    /// boss's death sequence and the world-space popup pool.</summary>
+    /// boss's death sequence, the saved data and the world-space popup pool.</summary>
     internal static class UiSceneWiring
     {
         private const string PopupsName = "ScorePopups";
+        private const string SavesName = "GameSaves";
         private const string WreckName = "BossWreck";
 
         /// <summary>Wires the open scene. Safe to run repeatedly.</summary>
@@ -47,6 +51,7 @@ namespace Game.Editor.Ui
 
             WireUpgrades(manager, assets);
             WireBoss(manager, waves, assets);
+            WireSaves(assets);
 
             GameObject camera = Find<CameraFollow>().gameObject;
             if (!camera.TryGetComponent(out ArenaEdgePublisher publisher))
@@ -77,6 +82,30 @@ namespace Game.Editor.Ui
             SerializedWiring.Set(pool, "_prefab", assets.ScorePopupPrefab);
             SerializedWiring.Set(spawner, "_pool", pool);
             SerializedWiring.Set(spawner, "_enemyKilled", assets.EnemyKilled);
+        }
+
+        private static void WireSaves(UiAssets assets)
+        {
+            var saves = Object.FindAnyObjectByType<GameSaves>(FindObjectsInactive.Include);
+            if (saves == null)
+            {
+                saves = new GameObject(SavesName).AddComponent<GameSaves>();
+            }
+
+            SerializedWiring.Set(saves, "_runEnded", assets.RunEnded);
+            SerializedWiring.Set(saves, "_audioSettingsChanged", assets.AudioSettingsChanged);
+            SerializedWiring.Set(saves, "_audioSettingsLoaded", assets.AudioSettingsLoaded);
+            SerializedWiring.Set(saves, "_musicVolumeChanged", assets.MusicVolumeChanged);
+            SerializedWiring.Set(saves, "_sfxVolumeChanged", assets.SfxVolumeChanged);
+            SerializedWiring.Set(saves, "_recordsChanged", assets.RecordsChanged);
+
+            // Without audio in the scene there is nothing to click; Set Up Audio connects these too.
+            var audio = Object.FindAnyObjectByType<GameAudioEvents>(FindObjectsInactive.Include);
+            if (audio != null)
+            {
+                AudioChannelAssets.WireClicks(audio, assets.SettingsOpenRequested, assets.SettingsCloseRequested,
+                    assets.UiClicked);
+            }
         }
 
         private static void WireBoss(GameManager manager, WaveSpawner waves, UiAssets assets)

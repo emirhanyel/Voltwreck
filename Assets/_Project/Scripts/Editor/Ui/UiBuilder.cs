@@ -4,6 +4,7 @@ using Game.UI.Hud;
 using Game.UI.Layout;
 using Game.UI.Pause;
 using Game.UI.Popups;
+using Game.UI.Records;
 using Game.UI.Results;
 using TMPro;
 using UnityEngine;
@@ -13,7 +14,7 @@ using static Game.Editor.Ui.UiElements;
 namespace Game.Editor.Ui
 {
     /// <summary>
-    /// Builds the UI hierarchy: HUD, upgrade screen, pause overlay, result panels and main menu, with every reference set.
+    /// Builds the UI hierarchy: HUD, upgrade screen, pause overlay, result panels, main menu and settings, with every reference set.
     /// Positions are canvas units of the 1920 x 1080 reference. A 20:9 phone shows about 2150 x 965 of them,
     /// so everything fits in 900 units of height.
     /// </summary>
@@ -54,10 +55,17 @@ namespace Game.Editor.Ui
             var elements = new UiElements(assets);
             BuildHud(canvas, elements, assets);
             UiUpgradeBuilder.Build(canvas, elements, assets);
+            BuildWindows(canvas, elements, assets);
+        }
+
+        /// <summary>The screens that stop the game, in drawing order.</summary>
+        internal static void BuildWindows(Transform canvas, UiElements elements, UiAssets assets)
+        {
             BuildPauseOverlay(canvas, elements, assets);
             BuildResultPanel(canvas, elements, assets, isVictory: false);
             BuildResultPanel(canvas, elements, assets, isVictory: true);
             UiMenuBuilder.Build(canvas, elements, assets);
+            UiSettingsBuilder.Build(canvas, elements, assets); // last, because it opens on top of the menu and the pause window
         }
 
         /// <summary>Creates the score popup in the open scene, to be saved as a prefab.</summary>
@@ -285,6 +293,10 @@ namespace Game.Editor.Ui
                 assets.RestartRequested);
             Row((RectTransform)restart.transform, top, ButtonHeight, Padding, Padding);
             top += ButtonHeight + ButtonGap;
+            Button settings = elements.NewButton(window, "SettingsButton", "SETTINGS", UiTheme.SecondaryButton, UiTheme.Text,
+                assets.SettingsOpenRequested);
+            Row((RectTransform)settings.transform, top, ButtonHeight, Padding, Padding);
+            top += ButtonHeight + ButtonGap;
             Button menu = elements.NewButton(window, "MenuButton", "MENU", UiTheme.SecondaryButton, UiTheme.Text,
                 assets.MenuRequested);
             Row((RectTransform)menu.transform, top, ButtonHeight, Padding, Padding);
@@ -305,7 +317,7 @@ namespace Game.Editor.Ui
             var button = backdrop.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.None; // the whole screen must not flash on a press
-            button.navigation = new Navigation { mode = Navigation.Mode.None }; // arrow keys stay on the three buttons
+            button.navigation = new Navigation { mode = Navigation.Mode.None }; // arrow keys stay on the window's buttons
             SerializedWiring.Set(backdrop.gameObject.AddComponent<ButtonChannelRaiser>(), "_channel", assets.ResumeRequested);
         }
 
@@ -314,7 +326,7 @@ namespace Game.Editor.Ui
         private static void BuildResultPanel(Transform canvas, UiElements elements, UiAssets assets, bool isVictory)
         {
             const float Padding = 50f;
-            const float GridHeight = 300f;
+            const float GridHeight = 360f;
             const float UpgradesHeight = 40f;
             const float ButtonHeight = 120f;
             const float Gap = 20f;
@@ -351,13 +363,19 @@ namespace Game.Editor.Ui
 
             top += Gap;
             RectTransform grid = Row(NewRect(window, "Stats"), top, GridHeight, Padding, Padding);
-            TMP_Text score = BuildStat(grid, assets, "Score", "SCORE", 0, 1);
+            TMP_Text score = BuildStat(grid, assets, "Score", "SCORE", 0, 1, hasRecordLine: true);
+            AddRecord(score.transform.parent, assets, RecordKind.Score);
             score.color = UiTheme.Orange;
-            TMP_Text kills = BuildStat(grid, assets, "Kills", "KILLS", 1, 1);
-            TMP_Text time = BuildStat(grid, assets, "Time", "TIME", 0, 0);
+            TMP_Text kills = BuildStat(grid, assets, "Kills", "KILLS", 1, 1, hasRecordLine: true);
+            TMP_Text time = BuildStat(grid, assets, "Time", "TIME", 0, 0, hasRecordLine: isVictory);
+            if (isVictory)
+            {
+                AddRecord(time.transform.parent, assets, RecordKind.Time); // only a win can set it
+            }
+
             TMP_Text fourth = isVictory
-                ? BuildStat(grid, assets, "HealthLeft", "HP LEFT", 1, 0)
-                : BuildStat(grid, assets, "Wave", "WAVE", 1, 0);
+                ? BuildStat(grid, assets, "HealthLeft", "HP LEFT", 1, 0, hasRecordLine: true)
+                : BuildStat(grid, assets, "Wave", "WAVE", 1, 0, hasRecordLine: false);
             top += GridHeight + Gap * 0.5f;
 
             TMP_Text upgrades = NewText(window, "Upgrades", string.Empty, assets.BodyFont, UiTheme.BodySize,
@@ -413,18 +431,42 @@ namespace Game.Editor.Ui
         }
 
         // One cell of the 2 x 2 grid. Row 1 is the upper one, because anchors count from the bottom.
-        private static TMP_Text BuildStat(Transform grid, UiAssets assets, string name, string label, int column, int row)
+        // A row with a record under one of its values keeps that line free in both cells, so the values stay level.
+        private static TMP_Text BuildStat(Transform grid, UiAssets assets, string name, string label, int column, int row,
+            bool hasRecordLine)
         {
+            float top = hasRecordLine ? 8f : 24f;
             Image cell = NewSliced(grid, name, assets.CellFill, UiTheme.StatCell);
             Cell(cell.rectTransform, column * 0.5f, (column + 1) * 0.5f, row * 0.5f, (row + 1) * 0.5f, 10f);
 
             TMP_Text caption = NewText(cell.transform, "Label", label, assets.HeadingFont, UiTheme.LabelSize, UiTheme.Muted,
                 TextAlignmentOptions.Center);
-            Row(caption.rectTransform, 10f, 34f);
+            Row(caption.rectTransform, top, 34f);
             TMP_Text value = NewText(cell.transform, "Value", "0", assets.NumberFont, 72f, UiTheme.Text,
                 TextAlignmentOptions.Center);
-            Row(value.rectTransform, 44f, 78f);
+            Row(value.rectTransform, top + 34f, 78f);
             return value;
+        }
+
+        // The line under a stat: the best value so far, or that this one is new.
+        private static void AddRecord(Transform cell, UiAssets assets, RecordKind kind)
+        {
+            TMP_Text text = NewText(cell, "Record", string.Empty, assets.NumberFont, UiTheme.BodySize, UiTheme.MutedLight,
+                TextAlignmentOptions.Center);
+            Row(text.rectTransform, 120f, 36f);
+            AddRecordLabel(text, assets, kind, "BEST ");
+        }
+
+        /// <summary>Makes a text show one of the player's records.</summary>
+        internal static void AddRecordLabel(TMP_Text text, UiAssets assets, RecordKind kind, string prefix)
+        {
+            var label = text.gameObject.AddComponent<RecordLabel>();
+            SerializedWiring.Set(label, "_recordsChanged", assets.RecordsChanged);
+            SerializedWiring.Set(label, "_label", text);
+            SerializedWiring.Set(label, "_kind", (int)kind);
+            SerializedWiring.Set(label, "_prefix", prefix);
+            SerializedWiring.Set(label, "_color", text.color);
+            SerializedWiring.Set(label, "_newBestColor", UiTheme.Orange);
         }
     }
 }

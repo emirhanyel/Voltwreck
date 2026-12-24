@@ -10,6 +10,8 @@ namespace Game.Core.Events
     /// <remarks>A struct, so raising the channel does not allocate or box.</remarks>
     public readonly struct RunSummary
     {
+        private const float TenthsPerSecond = 10f;
+
         private readonly IReadOnlyList<UpgradeInfo> _upgrades;
 
         /// <summary>Creates the payload.</summary>
@@ -40,6 +42,12 @@ namespace Game.Core.Events
 
         /// <summary>Time spent playing, in seconds.</summary>
         public float DurationSeconds { get; }
+
+        /// <summary>
+        /// The time in whole tenths of a second, rounded down; 0 for an invalid time. Shown and compared with the best
+        /// time, so that two equal looking times are equal.
+        /// </summary>
+        public int DurationTenths => DurationSeconds > 0f ? (int)(DurationSeconds * TenthsPerSecond) : 0;
 
         /// <summary>True if every wave was cleared; false if the player died.</summary>
         public bool Won { get; }

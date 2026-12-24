@@ -30,6 +30,12 @@ namespace Game.Tests.EditMode.EditorTools
         private int _enemiesAtStart;
         private int _bulletsAtStart;
 
+        [SetUp]
+        public void SetUp()
+        {
+            SceneSaveStore.Use();
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
@@ -44,6 +50,7 @@ namespace Game.Tests.EditMode.EditorTools
                 yield return new ExitPlayMode();
             }
 
+            SceneSaveStore.Remove();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
 

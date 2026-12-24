@@ -2,7 +2,7 @@ using System;
 
 namespace Game.UI.Common
 {
-    /// <summary>Formats whole numbers for display without allocating.</summary>
+    /// <summary>Formats whole numbers for display.</summary>
     public static class NumberFormat
     {
         /// <summary>Buffer size that fits every int: "-2,147,483,648".</summary>
@@ -55,6 +55,13 @@ namespace Game.UI.Common
 
             Array.Reverse(buffer, 0, length);
             return length;
+        }
+
+        /// <summary>Like <see cref="WriteGrouped"/>, but as a new string. Allocates: not for per-frame use.</summary>
+        public static string Grouped(int value)
+        {
+            var buffer = new char[MaxLength];
+            return new string(buffer, 0, WriteGrouped(value, buffer));
         }
     }
 }

@@ -6,6 +6,10 @@ namespace Game.UI.Common
     /// <summary>Sets which button keyboard and gamepad Submit (Enter, Space, A) presses.</summary>
     public static class UiSelection
     {
+        /// <summary>The selected object, or null.</summary>
+        public static GameObject Current =>
+            EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+
         /// <summary>Selects an object.</summary>
         public static void Select(Component target)
         {

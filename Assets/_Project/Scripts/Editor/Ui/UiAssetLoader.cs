@@ -29,6 +29,13 @@ namespace Game.Editor.Ui
         public const string BossTelegraphChannelName = "BossTelegraphChannel";
         public const string BossPhaseTwoChannelName = "BossPhaseTwoChannel";
 
+        /// <summary>Channel asset names shared with the audio setup menu.</summary>
+        public const string MusicVolumeChannelName = "MusicVolumeChannel";
+        public const string SfxVolumeChannelName = "SfxVolumeChannel";
+        public const string SettingsOpenChannelName = "SettingsOpenRequestedChannel";
+        public const string SettingsCloseChannelName = "SettingsCloseRequestedChannel";
+        public const string UiClickChannelName = "UiClickChannel";
+
         private const string PopupPrefabPath = "Assets/_Project/Prefabs/ScorePopup.prefab";
 
         private const string TitleFontName = "Orbitron-Black SDF";
@@ -93,6 +100,14 @@ namespace Game.Editor.Ui
             assets.Explosion = Require<SpriteEffectDefinitionSO>(DataFolder + "Effect_Explosion.asset");
             assets.PlayerMoved = GetOrCreateChannel<ScreenPositionEventChannelSO>("PlayerMovedChannel");
             assets.BossMoved = GetOrCreateChannel<ScreenPositionEventChannelSO>(BossMovedChannelName);
+            assets.SettingsOpenRequested = GetOrCreateChannel<VoidEventChannelSO>(SettingsOpenChannelName);
+            assets.SettingsCloseRequested = GetOrCreateChannel<VoidEventChannelSO>(SettingsCloseChannelName);
+            assets.UiClicked = GetOrCreateChannel<VoidEventChannelSO>(UiClickChannelName);
+            assets.MusicVolumeChanged = GetOrCreateChannel<FloatEventChannelSO>(MusicVolumeChannelName);
+            assets.SfxVolumeChanged = GetOrCreateChannel<FloatEventChannelSO>(SfxVolumeChannelName);
+            assets.AudioSettingsLoaded = GetOrCreateChannel<AudioSettingsEventChannelSO>("AudioSettingsLoadedChannel");
+            assets.AudioSettingsChanged = GetOrCreateChannel<AudioSettingsEventChannelSO>("AudioSettingsChangedChannel");
+            assets.RecordsChanged = GetOrCreateChannel<RunRecordsEventChannelSO>("RecordsChangedChannel");
             assets.UpgradeSet = UpgradeAssetFactory.GetOrCreateSet();
             UpgradeAssetFactory.AssignMissingIcons(assets.UpgradeSet.CreateList(), UpgradeAssetFactory.LoadIcon);
             assets.TitleOutline = SaveTitleOutline(assets.TitleFont);

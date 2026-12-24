@@ -9,7 +9,7 @@ namespace Game.UI.Results
     /// <summary>
     /// A result panel: slides up when a run ends with its outcome and shows the stats. The scene has two,
     /// one for a lost run (fourth stat: wave) and one for a won run (fourth stat: HP left).
-    /// Its buttons raise channels through <see cref="ButtonChannelRaiser"/>s.
+    /// The records on it are separate <see cref="Records.RecordLabel"/>s. Its buttons raise channels through <see cref="ButtonChannelRaiser"/>s.
     /// </summary>
     /// <remarks>
     /// Uses unscaled time, because the game is frozen (time scale 0) by then. The buttons work only after
@@ -106,7 +106,7 @@ namespace Game.UI.Results
 
             _scoreLabel.SetText(_buffer, 0, NumberFormat.WriteGrouped(summary.Score, _buffer));
             _killsLabel.SetText(_buffer, 0, NumberFormat.WriteGrouped(summary.Kills, _buffer));
-            _timeLabel.text = TimeFormat.MinutesSeconds(summary.DurationSeconds); // once per run
+            _timeLabel.text = TimeFormat.MinutesSecondsTenths(summary.DurationTenths); // once per run
             if (_isVictory)
             {
                 _fourthStatLabel.SetText("{0} / {1}", Mathf.Ceil(summary.Health.Current), Mathf.Ceil(summary.Health.Max));

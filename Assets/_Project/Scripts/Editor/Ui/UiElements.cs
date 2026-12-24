@@ -206,8 +206,8 @@ namespace Game.Editor.Ui
             layout.childForceExpandHeight = false;
         }
 
-        // Invisible, but still catches touches.
-        private static Image NewTouchArea(Transform parent, string name)
+        /// <summary>Invisible, but still catches touches.</summary>
+        public static Image NewTouchArea(Transform parent, string name)
         {
             Image area = NewImage(parent, name, null, Color.clear);
             area.raycastTarget = true;
@@ -217,17 +217,22 @@ namespace Game.Editor.Ui
         private static Button AddButton(Image area, Image face, VoidEventChannelSO channel)
         {
             var button = area.gameObject.AddComponent<Button>();
-            button.targetGraphic = face;
-            ColorBlock colors = button.colors;
+            StyleStates(button, face);
+            SerializedWiring.Set(area.gameObject.AddComponent<ButtonChannelRaiser>(), "_channel", channel);
+            return button;
+        }
+
+        /// <summary>Darkens the face of a button, toggle or slider while the mouse is over it or it is pressed.</summary>
+        public static void StyleStates(Selectable selectable, Graphic face)
+        {
+            selectable.targetGraphic = face;
+            ColorBlock colors = selectable.colors;
             colors.normalColor = Color.white;
             colors.selectedColor = Color.white;
             colors.highlightedColor = new Color(0.88f, 0.88f, 0.88f);
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
             colors.disabledColor = Color.white; // disabled only while a panel slides in; no gray flash
-            button.colors = colors;
-
-            SerializedWiring.Set(area.gameObject.AddComponent<ButtonChannelRaiser>(), "_channel", channel);
-            return button;
+            selectable.colors = colors;
         }
 
         /// <summary>An image whose corners keep their size while the middle stretches.</summary>

@@ -1,3 +1,4 @@
+using System;
 using Game.Core.Events;
 using Game.Gameplay.Effects;
 using Game.Gameplay.Enemies.Boss;
@@ -38,8 +39,10 @@ namespace Game.Bootstrap.Audio
         [SerializeField] private VoidEventChannelSO _resumeRequested;
         [Tooltip("The click of the pause button. Not the request: Android back also sends that when it does nothing.")]
         [SerializeField] private PauseChangedEventChannelSO _pauseChanged;
+        [Tooltip("More channels that only click: opening and closing the settings, and the widgets in there.")]
+        [SerializeField] private VoidEventChannelSO[] _uiClicks = new VoidEventChannelSO[0];
 
-        [Header("Volumes from 0 to 1, for a settings screen")]
+        [Header("Volumes from 0 to 1, set by the settings screen and the saved data")]
         [SerializeField] private FloatEventChannelSO _musicVolumeChanged;
         [SerializeField] private FloatEventChannelSO _sfxVolumeChanged;
 
@@ -75,6 +78,11 @@ namespace Game.Bootstrap.Audio
             _menuRequested.OnEventRaised += OnClick;
             _resumeRequested.OnEventRaised += OnClick;
             _pauseChanged.OnEventRaised += OnPauseChanged;
+            foreach (VoidEventChannelSO channel in _uiClicks)
+            {
+                channel.OnEventRaised += OnClick;
+            }
+
             _musicVolumeChanged.OnEventRaised += OnMusicVolumeChanged;
             _sfxVolumeChanged.OnEventRaised += OnSfxVolumeChanged;
         }
@@ -106,6 +114,11 @@ namespace Game.Bootstrap.Audio
             _menuRequested.OnEventRaised -= OnClick;
             _resumeRequested.OnEventRaised -= OnClick;
             _pauseChanged.OnEventRaised -= OnPauseChanged;
+            foreach (VoidEventChannelSO channel in _uiClicks)
+            {
+                channel.OnEventRaised -= OnClick;
+            }
+
             _musicVolumeChanged.OnEventRaised -= OnMusicVolumeChanged;
             _sfxVolumeChanged.OnEventRaised -= OnSfxVolumeChanged;
         }
@@ -117,7 +130,8 @@ namespace Game.Bootstrap.Audio
                 && _bossPhaseTwo != null && _bossDefeated != null && _waveChanged != null && _upgradePicked != null
                 && _runEnded != null && _phaseChanged != null && _playRequested != null && _restartRequested != null
                 && _menuRequested != null && _resumeRequested != null && _pauseChanged != null
-                && _musicVolumeChanged != null && _sfxVolumeChanged != null;
+                && _musicVolumeChanged != null && _sfxVolumeChanged != null
+                && Array.IndexOf(_uiClicks, null) < 0;
         }
 
         private void OnPlayerFired()

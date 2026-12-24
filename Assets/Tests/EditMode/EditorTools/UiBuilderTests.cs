@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
+using Game.Bootstrap.Audio;
+using Game.Bootstrap.Saving;
 using Game.Core.Events;
 using Game.Editor.Ui;
 using Game.Gameplay.Enemies.Boss;
@@ -9,6 +11,7 @@ using Game.Gameplay.Upgrades;
 using Game.UI.Common;
 using Game.UI.Hud;
 using Game.UI.Popups;
+using Game.UI.Records;
 using Game.UI.Results;
 using Game.UI.Touch;
 using Game.UI.Upgrades;
@@ -41,7 +44,7 @@ namespace Game.Tests.EditMode.EditorTools
             "WeaponPivot._firedChannel",
         };
 
-        private readonly List<Object> _created = new List<Object>();
+        private readonly UiTestAssets _testAssets = new UiTestAssets();
         private Transform _canvas;
         private Transform _touch;
         private UiAssets _assets;
@@ -52,7 +55,7 @@ namespace Game.Tests.EditMode.EditorTools
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             _touch = Object.FindAnyObjectByType<TouchInputRouter>(FindObjectsInactive.Include).transform;
             _canvas = _touch.GetComponentInParent<Canvas>(true).rootCanvas.transform;
-            _assets = CreateAssets();
+            _assets = _testAssets.Create();
             UiBuilder.Build(_canvas, _touch, _assets);
         }
 
@@ -61,12 +64,7 @@ namespace Game.Tests.EditMode.EditorTools
         {
             // Throws the changed scene away.
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            foreach (Object created in _created)
-            {
-                Object.DestroyImmediate(created);
-            }
-
-            _created.Clear();
+            _testAssets.DestroyAll();
         }
 
         [Test]
@@ -347,6 +345,9 @@ namespace Game.Tests.EditMode.EditorTools
         [TestCase("PauseOverlay/SafeArea/Window/ResumeButton")]
         [TestCase("PauseOverlay/SafeArea/Window/RestartButton")]
         [TestCase("PauseOverlay/SafeArea/Window/MenuButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/SettingsButton")]
+        [TestCase("MainMenu/SafeArea/Left/SettingsButton")]
+        [TestCase("SettingsPanel/SafeArea/Window/BackButton")]
         public void Button_HasALipBelowItsFace(string path)
         {
             Transform button = _canvas.Find(path);
@@ -363,6 +364,13 @@ namespace Game.Tests.EditMode.EditorTools
         [TestCase("PauseOverlay/SafeArea/Window/RestartButton")]
         [TestCase("PauseOverlay/SafeArea/Window/MenuButton")]
         [TestCase("Hud/PauseButton")]
+        [TestCase("PauseOverlay/SafeArea/Window/SettingsButton")]
+        [TestCase("MainMenu/SafeArea/Left/SettingsButton")]
+        [TestCase("SettingsPanel/SafeArea/Window/BackButton")]
+        [TestCase("SettingsPanel/SafeArea/Window/MusicRow/Toggle")]
+        [TestCase("SettingsPanel/SafeArea/Window/MusicRow/Slider")]
+        [TestCase("SettingsPanel/SafeArea/Window/SoundRow/Toggle")]
+        [TestCase("SettingsPanel/SafeArea/Window/SoundRow/Slider")]
         public void SmallButtons_KeepTheirTouchSize(string path)
         {
             Rect rect = ((RectTransform)_canvas.Find(path)).rect;
@@ -373,6 +381,7 @@ namespace Game.Tests.EditMode.EditorTools
 
         [TestCase("ResumeButton", "RESUME", "FFB040", nameof(UiAssets.ResumeRequested))]
         [TestCase("RestartButton", "RESTART", "6A6FC0", nameof(UiAssets.RestartRequested))]
+        [TestCase("SettingsButton", "SETTINGS", "6A6FC0", nameof(UiAssets.SettingsOpenRequested))]
         [TestCase("MenuButton", "MENU", "6A6FC0", nameof(UiAssets.MenuRequested))]
         public void PauseButton_HasItsTextColorAndChannel(string name, string text, string color, string channel)
         {
@@ -395,7 +404,7 @@ namespace Game.Tests.EditMode.EditorTools
         {
             var window = (RectTransform)_canvas.Find("PauseOverlay/SafeArea/Window");
             float previousBottom = 0f;
-            foreach (string name in new[] { "Title", "ResumeButton", "RestartButton", "MenuButton" })
+            foreach (string name in new[] { "Title", "ResumeButton", "RestartButton", "SettingsButton", "MenuButton" })
             {
                 var row = (RectTransform)window.Find(name);
                 Assert.Less(row.offsetMax.y, previousBottom, name);
@@ -418,6 +427,52 @@ namespace Game.Tests.EditMode.EditorTools
             // The window takes the tap, and no parent of it handles a click.
             Assert.IsTrue(window.GetComponent<Graphic>().raycastTarget);
             Assert.IsNull(ExecuteEvents.GetEventHandler<IPointerClickHandler>(window.gameObject));
+        }
+
+        [Test]
+        public void Settings_AreOnTopOfEverything_AndBlockWhatIsBehind()
+        {
+            Transform settings = _canvas.Find("SettingsPanel");
+
+            Assert.AreEqual(_canvas.childCount - 1, settings.GetSiblingIndex());
+            Assert.IsTrue(settings.GetComponent<Graphic>().raycastTarget);
+            Assert.AreSame(_assets.SettingsOpenRequested, ChannelOf(_canvas.Find("MainMenu/SafeArea/Left/SettingsButton")));
+            Assert.AreSame(_assets.SettingsCloseRequested, ChannelOf(settings.Find("SafeArea/Window/BackButton")));
+        }
+
+        [TestCase("MainMenu/SafeArea/Left/BestScore", RecordKind.Score)]
+        [TestCase("MainMenu/SafeArea/Left/BestTime", RecordKind.Time)]
+        [TestCase("GameOverPanel/Window/Stats/Score/Record", RecordKind.Score)]
+        [TestCase("VictoryPanel/Window/Stats/Score/Record", RecordKind.Score)]
+        [TestCase("VictoryPanel/Window/Stats/Time/Record", RecordKind.Time)]
+        public void Record_StartsEmpty_AndShowsItsKind(string path, RecordKind kind)
+        {
+            Transform label = _canvas.Find(path);
+
+            Assert.AreEqual(string.Empty, label.GetComponent<TMP_Text>().text);
+            using (var serialized = new SerializedObject(label.GetComponent<RecordLabel>()))
+            {
+                Assert.AreEqual((int)kind, serialized.FindProperty("_kind").intValue);
+            }
+        }
+
+        [Test]
+        public void GameOver_ShowsNoBestTime()
+        {
+            Assert.AreEqual(1, _canvas.Find("GameOverPanel").GetComponentsInChildren<RecordLabel>(true).Length);
+        }
+
+        [Test]
+        public void Wiring_Twice_AddsOneGameSaves_AndTheClicksOfTheSettings()
+        {
+            UiSceneWiring.Apply(_assets);
+            UiSceneWiring.Apply(_assets);
+
+            Assert.AreEqual(1, Object.FindObjectsByType<GameSaves>(FindObjectsSortMode.None).Length);
+            using (var audio = new SerializedObject(Object.FindAnyObjectByType<GameAudioEvents>()))
+            {
+                Assert.AreEqual(3, audio.FindProperty("_uiClicks").arraySize);
+            }
         }
 
         private static VoidEventChannelSO ChannelOf(Transform button)
@@ -447,6 +502,7 @@ namespace Game.Tests.EditMode.EditorTools
         }
 
         [TestCase("PauseOverlay/SafeArea/Window")]
+        [TestCase("SettingsPanel/SafeArea/Window")]
         [TestCase("GameOverPanel/Window")]
         [TestCase("VictoryPanel/Window")]
         [TestCase("UpgradeSelect/Window")]
@@ -473,50 +529,15 @@ namespace Game.Tests.EditMode.EditorTools
                 while (property.NextVisible(true))
                 {
                     string field = $"{behaviour.name}.{property.propertyPath}";
+                    // "m_" fields come from a Unity base class, like the unused sprites of a slider.
                     if (property.propertyType == SerializedPropertyType.ObjectReference
-                        && property.objectReferenceValue == null && !Optional.Contains(field))
+                        && !property.propertyPath.StartsWith("m_") && property.objectReferenceValue == null
+                        && !Optional.Contains(field))
                     {
                         missing.Add(field);
                     }
                 }
             }
-        }
-
-        // Gives every property of UiAssets a stand-in, so a new one can't be forgotten here.
-        private UiAssets CreateAssets()
-        {
-            var assets = new UiAssets();
-            foreach (PropertyInfo property in typeof(UiAssets).GetProperties())
-            {
-                property.SetValue(assets, CreateStandIn(property.PropertyType));
-            }
-
-            return assets;
-        }
-
-        private Object CreateStandIn(Type type)
-        {
-            if (type == typeof(TMP_FontAsset))
-            {
-                return TMP_Settings.defaultFontAsset;
-            }
-
-            if (type == typeof(ScorePopup))
-            {
-                // Lives in the scene and goes away with it.
-                return UiBuilder.CreateScorePopup(TMP_Settings.defaultFontAsset).GetComponent<ScorePopup>();
-            }
-
-            if (type == typeof(Material))
-            {
-                return TMP_Settings.defaultFontAsset.material;
-            }
-
-            Object created = type == typeof(Sprite)
-                ? Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.zero)
-                : (Object)ScriptableObject.CreateInstance(type);
-            _created.Add(created);
-            return created;
         }
     }
 }

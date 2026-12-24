@@ -19,10 +19,11 @@ My main goal with this project is to build a complete game from scratch while im
 - HUD panels fade when the player or the boss is under them.
 - Wave 5 is a two-phase boss fight with telegraphed attacks and summons.
 - Sound effects for every action, and music that crossfades between menu, battle and boss.
+- Music and sound settings, and a saved best score and best time.
 
-**Controls:** Move: drag anywhere on the left side of the screen (up to the arena edge). Aim and fire: drag on the right side. Pause: the button in the top-right corner, or the Back button. On desktop: WASD to move, mouse to aim, hold left click to fire, Esc to pause. The pause screen has Resume, Restart and Menu.
+**Controls:** Move: drag anywhere on the left side of the screen (up to the arena edge). Aim and fire: drag on the right side. Pause: the button in the top-right corner, or the Back button. On desktop: WASD to move, mouse to aim, hold left click to fire, Esc to pause. The pause screen has Resume, Restart, Settings and Menu.
 
-**Planned:** saved high scores and a settings screen.
+
 
 ## Tech Stack
 
@@ -41,7 +42,7 @@ I split the project into separate assemblies to keep the codebase organized and 
 | Game.Core | Shared systems, stats and events |
 | Game.Gameplay | Combat, enemies, waves, upgrades and camera |
 | Game.UI | Main menu, HUD, touch controls, upgrade screen, pause and result screens |
-| Game.Services | Audio and platform-specific integrations |
+| Game.Services | Audio, saved data and platform-specific integrations |
 | Game.Bootstrap | Game initialization and dependencies |
 
 All game scripts are located under `Assets/_Project/Scripts`.
@@ -88,7 +89,7 @@ For Android, switch platform to Android and run **Voltwreck > Apply Android Sett
 
 ## Testing
 
-I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (800+ tests).
+I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (900+ tests).
 
 To run the tests, set the `UNITY_PATH` environment variable and execute the appropriate command.
 

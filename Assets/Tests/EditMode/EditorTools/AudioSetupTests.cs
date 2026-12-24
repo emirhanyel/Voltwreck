@@ -30,6 +30,12 @@ namespace Game.Tests.EditMode.EditorTools
 
         private readonly AudioTestAssets _assets = new AudioTestAssets();
 
+        [SetUp]
+        public void SetUp()
+        {
+            SceneSaveStore.Use();
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
         {
@@ -38,6 +44,7 @@ namespace Game.Tests.EditMode.EditorTools
                 yield return new ExitPlayMode();
             }
 
+            SceneSaveStore.Remove();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             _assets.DestroyAll();
         }

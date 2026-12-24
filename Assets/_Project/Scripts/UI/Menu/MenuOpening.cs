@@ -29,6 +29,8 @@ namespace Game.UI.Menu
 
         [Tooltip("The visible part of the PLAY button, not its touch area.")]
         [SerializeField] private CanvasGroup _playVisual;
+        [Tooltip("The same for the SETTINGS button, which appears together with PLAY. Optional.")]
+        [SerializeField] private CanvasGroup _settingsVisual;
 
         private Vector2 _titleRest;
         private Vector2 _heroRest;
@@ -89,8 +91,17 @@ namespace Game.UI.Menu
             _hero.anchoredPosition = _heroRest + Vector2.up * (_bobHeight * MenuOpeningTiming.Bob(_time));
 
             float play = MenuOpeningTiming.Play(_time);
-            _playVisual.alpha = play;
-            _playVisual.transform.localScale = new Vector3(play, play, 1f);
+            ApplyButton(_playVisual, play);
+            if (_settingsVisual != null)
+            {
+                ApplyButton(_settingsVisual, play);
+            }
+        }
+
+        private static void ApplyButton(CanvasGroup visual, float progress)
+        {
+            visual.alpha = progress;
+            visual.transform.localScale = new Vector3(progress, progress, 1f);
         }
     }
 }

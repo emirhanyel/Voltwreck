@@ -55,6 +55,9 @@ namespace Game.Tests.EditMode.Services.Audio
             Check(SoundId.UiClick, () => _channels.MenuRequested.Raise());
             Check(SoundId.UiClick, () => _channels.ResumeRequested.Raise());
             Check(SoundId.UiClick, () => _channels.PauseChanged.Raise(PauseReason.UserRequested));
+            Check(SoundId.UiClick, () => _channels.SettingsOpenRequested.Raise());
+            Check(SoundId.UiClick, () => _channels.SettingsCloseRequested.Raise());
+            Check(SoundId.UiClick, () => _channels.UiClicked.Raise());
             Check(SoundId.Victory, () => _channels.RunEnded.Raise(Summary(true)));
             Check(SoundId.GameOver, () => _channels.RunEnded.Raise(Summary(false)));
         }
@@ -109,11 +112,23 @@ namespace Game.Tests.EditMode.Services.Audio
             Assert.AreEqual(0.6f, _engine.SfxVolume);
         }
 
+        // A scene from before the settings screen must keep its sound.
+        [Test]
+        public void WithoutTheClicksOfTheSettings_TheRestStillWorks()
+        {
+            _events.Unbind();
+            AudioChannelAssets.WireClicks(_events);
+            _events.Bind(_engine);
+
+            Check(SoundId.UiClick, () => _channels.PlayRequested.Raise());
+        }
+
         [Test]
         public void Unbind_StopsListening()
         {
             _events.Unbind();
             _channels.PlayerFired.Raise();
+            _channels.UiClicked.Raise();
 
             CollectionAssert.IsEmpty(TakeRequests());
         }
