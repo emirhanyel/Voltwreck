@@ -40,6 +40,15 @@ namespace Game.Gameplay.Player
             return stick.sqrMagnitude >= _deadzoneSqr ? AimSource.Stick : current;
         }
 
+        /// <summary>
+        /// Whether a pointer position is a real place on the screen. The Device Simulator reports infinity while
+        /// the mouse is outside the simulated screen.
+        /// </summary>
+        public static bool IsValidPointer(Vector2 screenPosition)
+        {
+            return float.IsFinite(screenPosition.x) && float.IsFinite(screenPosition.y);
+        }
+
         /// <summary>Resolves the aim direction for this frame.</summary>
         /// <param name="source">The active aim source.</param>
         /// <param name="stick">Aim stick value (used when the source is <see cref="AimSource.Stick"/>).</param>

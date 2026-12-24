@@ -50,8 +50,9 @@ namespace Game.Gameplay.Player
                 pointerWorld = OrthographicView.ScreenToWorld(touch.ScreenPosition, _camera.pixelRect,
                     _camera.transform.position, _camera.orthographicSize);
             }
-            else if (source == AimSource.Pointer)
+            else if (source == AimSource.Pointer && AimResolver.IsValidPointer(pointerScreenPosition))
             {
+                // Without a valid position the pointer stays on the pivot, which keeps the last direction.
                 pointerWorld = ScreenToWorld(pointerScreenPosition);
             }
 
