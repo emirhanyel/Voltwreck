@@ -276,6 +276,8 @@ MonoBehaviour:
     m_Bits: 128
   _launchChannel: {fileID: 11400000, guid: cb327b8c509948c42a09965fc7f75a79, type: 2}
   _defeated: {fileID: 11400000, guid: 4a5745eb53a54004b8ae84ab74b60b1f, type: 2}
+  _telegraphStarted: {fileID: 11400000, guid: 34f68422e4215394787441a68493f5bb, type: 2}
+  _phaseTwoStarted: {fileID: 11400000, guid: dd3be42fea5fdd34394b16c3efc9eafa, type: 2}
 --- !u!114 &5728407854570252862
 MonoBehaviour:
   m_ObjectHideFlags: 0

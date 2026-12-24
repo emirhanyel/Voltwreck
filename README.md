@@ -18,10 +18,11 @@ My main goal with this project is to build a complete game from scratch while im
 - Game feel: hit-stop, screen shake, hit sparks, explosions, scorch marks and muzzle flash.
 - HUD panels fade when the player or the boss is under them.
 - Wave 5 is a two-phase boss fight with telegraphed attacks and summons.
+- Sound effects for every action, and music that crossfades between menu, battle and boss.
 
 **Controls:** Move: drag anywhere on the left side of the screen (up to the arena edge). Aim and fire: drag on the right side. Pause: the button in the top-right corner, or the Back button. On desktop: WASD to move, mouse to aim, hold left click to fire, Esc to pause. The pause screen has Resume, Restart and Menu.
 
-**Planned:** sound and music, and saved high scores.
+**Planned:** saved high scores and a settings screen.
 
 ## Tech Stack
 
@@ -40,7 +41,7 @@ I split the project into separate assemblies to keep the codebase organized and 
 | Game.Core | Shared systems, stats and events |
 | Game.Gameplay | Combat, enemies, waves, upgrades and camera |
 | Game.UI | Main menu, HUD, touch controls, upgrade screen, pause and result screens |
-| Game.Services | Platform-specific integrations |
+| Game.Services | Audio and platform-specific integrations |
 | Game.Bootstrap | Game initialization and dependencies |
 
 All game scripts are located under `Assets/_Project/Scripts`.
@@ -58,6 +59,10 @@ Gameplay and UI communicate through ScriptableObject-based event channels. This 
 ### Game Configuration
 
 Player, enemy, wave and game-feel settings are defined using ScriptableObjects, making it easier to balance the game directly from the Unity Editor.
+
+### Audio
+
+All sounds are set up in one ScriptableObject library with a volume, pitch range, minimum interval and voice limit per sound. AudioSources are pooled, and a volley plays one sound no matter how many projectiles it fires.
 
 ### Performance
 

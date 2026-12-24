@@ -1,7 +1,7 @@
 {
     "name": "Game.Editor",
     "rootNamespace": "Game.Editor",
-    "references": ["Game.Core", "Game.Gameplay", "Game.UI", "UnityEngine.UI", "Unity.TextMeshPro"],
+    "references": ["Game.Core", "Game.Gameplay", "Game.UI", "Game.Services", "Game.Bootstrap", "UnityEngine.UI", "Unity.TextMeshPro"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

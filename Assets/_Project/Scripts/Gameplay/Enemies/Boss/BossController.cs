@@ -1,3 +1,4 @@
+using Game.Core.Events;
 using Game.Core.Stats;
 using Game.Gameplay.Combat;
 using Game.Gameplay.Enemies.Navigation;
@@ -41,6 +42,10 @@ namespace Game.Gameplay.Enemies.Boss
         [Tooltip("Enemy bullet channel, listened to by the scene's ChannelProjectileLauncher.")]
         [SerializeField] private ProjectileLaunchEventChannelSO _launchChannel;
         [SerializeField] private BossDefeatedEventChannelSO _defeated;
+        [Tooltip("Optional. Raised when the wind-up of any attack starts, for the sound.")]
+        [SerializeField] private VoidEventChannelSO _telegraphStarted;
+        [Tooltip("Optional. Raised when the second phase starts, for the sound.")]
+        [SerializeField] private VoidEventChannelSO _phaseTwoStarted;
 
         private Rigidbody2D _body;
         private EnemyNavigator _navigator;
@@ -172,12 +177,20 @@ namespace Game.Gameplay.Enemies.Boss
             {
                 _hitFlash.Flash(_config.PhaseFlashSeconds);
                 _cue.SetBaseColor(_config.PhaseTwoTint);
+                if (_phaseTwoStarted != null)
+                {
+                    _phaseTwoStarted.Raise();
+                }
             }
 
             if (_brain.State != previousState)
             {
                 _contactDamage.SetDamage(
                     BossContactRule.Damage(_brain.State, _baseContactDamage.Value, _config.DashDamage));
+                if (_brain.State == BossState.WindUp && _telegraphStarted != null)
+                {
+                    _telegraphStarted.Raise();
+                }
             }
 
             // Before the shot: it resets the wind-up scale, which also moves the muzzle.

@@ -21,11 +21,13 @@ namespace Game.Editor.Ui
         private const string FontFolder = "Assets/_Project/Art/Fonts/";
         private const string DataFolder = "Assets/_Project/Data/";
 
-        /// <summary>Channel asset names shared with the boss setup menu.</summary>
+        /// <summary>Channel asset names shared with the boss and audio setup menus.</summary>
         public const string BossHealthChannelName = "BossHealthChangedChannel";
         public const string BossDefeatedChannelName = "BossDefeatedChannel";
         public const string SummonChannelName = "EnemySummonChannel";
         public const string BossMovedChannelName = "BossMovedChannel";
+        public const string BossTelegraphChannelName = "BossTelegraphChannel";
+        public const string BossPhaseTwoChannelName = "BossPhaseTwoChannel";
 
         private const string PopupPrefabPath = "Assets/_Project/Prefabs/ScorePopup.prefab";
 

@@ -31,12 +31,14 @@ namespace Game.Tests.EditMode.EditorTools
     {
         private const string ScenePath = "Assets/_Project/Scenes/Sandbox.unity";
 
-        // Fields that may stay empty. The last two are set by Apply Volt Lab instead (see VoltLabTests).
+        // Fields that may stay empty. Apply Volt Lab sets the shards and the hull (see VoltLabTests), and
+        // Set Up Audio the weapon's channel (see AudioSetupTests).
         private static readonly HashSet<string> Optional = new HashSet<string>
         {
             "VictoryPanel._subtitleLabel",
             "Effects._shards",
             "Player._hull",
+            "WeaponPivot._firedChannel",
         };
 
         private readonly List<Object> _created = new List<Object>();

@@ -8,6 +8,7 @@
         "Game.Gameplay",
         "Game.UI",
         "Game.Services",
+        "Game.Bootstrap",
         "Game.Editor",
         "UnityEngine.UI",
         "Unity.TextMeshPro"

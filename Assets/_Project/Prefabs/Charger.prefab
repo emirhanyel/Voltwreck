@@ -479,6 +479,7 @@ MonoBehaviour:
   _wallMask:
     serializedVersion: 2
     m_Bits: 128
+  _windUpStarted: {fileID: 11400000, guid: 5ef21531221bd1e469fb8fffb3ba390f, type: 2}
 --- !u!114 &2570485942745136338
 MonoBehaviour:
   m_ObjectHideFlags: 0

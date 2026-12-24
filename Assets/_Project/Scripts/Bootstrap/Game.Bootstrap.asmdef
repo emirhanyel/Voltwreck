@@ -1,7 +1,7 @@
 {
     "name": "Game.Bootstrap",
     "rootNamespace": "Game.Bootstrap",
-    "references": ["Game.Core", "Game.Gameplay", "Game.UI", "Game.Services"],
+    "references": ["Game.Core", "Game.Gameplay", "Game.UI", "Game.Services", "Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

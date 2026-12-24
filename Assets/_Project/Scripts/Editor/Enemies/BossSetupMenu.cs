@@ -175,6 +175,8 @@ namespace Game.Editor.Enemies
                 Defeated = UiAssetLoader.GetOrCreateChannel<BossDefeatedEventChannelSO>(UiAssetLoader.BossDefeatedChannelName),
                 Moved = UiAssetLoader.GetOrCreateChannel<ScreenPositionEventChannelSO>(UiAssetLoader.BossMovedChannelName),
                 Summon = UiAssetLoader.GetOrCreateChannel<EnemySummonEventChannelSO>(UiAssetLoader.SummonChannelName),
+                Telegraph = UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>(UiAssetLoader.BossTelegraphChannelName),
+                PhaseTwo = UiAssetLoader.GetOrCreateChannel<VoidEventChannelSO>(UiAssetLoader.BossPhaseTwoChannelName),
             };
         }
 

@@ -1,0 +1,148 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd27a58edcbd0624ba65b5e432ac90c1, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: Game.Services::Game.Services.Audio.SoundLibrarySO
+  _sounds:
+  - _id: 0
+    _clips:
+    - {fileID: 8300000, guid: cf8ca9a3d63cdc3479a38900dacb1932, type: 3}
+    _volume: 0.45
+    _pitchMin: 0.95
+    _pitchMax: 1.05
+    _minInterval: 0.05
+    _maxVoices: 5
+  - _id: 1
+    _clips:
+    - {fileID: 8300000, guid: a05bb35d4f06dbb439dc8da069e41eaa, type: 3}
+    _volume: 0.5
+    _pitchMin: 0.95
+    _pitchMax: 1.05
+    _minInterval: 0.08
+    _maxVoices: 3
+  - _id: 2
+    _clips:
+    - {fileID: 8300000, guid: e25b835f82d59de4f8faccd231a2d828, type: 3}
+    _volume: 0.4
+    _pitchMin: 0.9
+    _pitchMax: 1.1
+    _minInterval: 0.05
+    _maxVoices: 3
+  - _id: 3
+    _clips:
+    - {fileID: 8300000, guid: d63e554a48f58c44e9eda24f83d71f42, type: 3}
+    _volume: 0.7
+    _pitchMin: 0.92
+    _pitchMax: 1.08
+    _minInterval: 0.06
+    _maxVoices: 3
+  - _id: 4
+    _clips:
+    - {fileID: 8300000, guid: 9ee756f84d2e4a8459fb059d84e6d816, type: 3}
+    _volume: 0.85
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 0.5
+    _maxVoices: 1
+  - _id: 5
+    _clips:
+    - {fileID: 8300000, guid: e77959e3b587bdd4d800bfbb3945cafc, type: 3}
+    _volume: 0.8
+    _pitchMin: 0.97
+    _pitchMax: 1.03
+    _minInterval: 0.15
+    _maxVoices: 1
+  - _id: 6
+    _clips:
+    - {fileID: 8300000, guid: ff70d7b661ed0b044b32f69fdfb984df, type: 3}
+    _volume: 0.6
+    _pitchMin: 0.97
+    _pitchMax: 1.03
+    _minInterval: 0.1
+    _maxVoices: 2
+  - _id: 7
+    _clips:
+    - {fileID: 8300000, guid: d350ef5c2bff1c143a8fba2f91e7db09, type: 3}
+    _volume: 0.7
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 0.2
+    _maxVoices: 1
+  - _id: 8
+    _clips:
+    - {fileID: 8300000, guid: 920b451969a938549b7ad4d1f810cf64, type: 3}
+    _volume: 0.9
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 0.5
+    _maxVoices: 1
+  - _id: 9
+    _clips:
+    - {fileID: 8300000, guid: 844a1ecc7bfc95f4da4ba56d3a45beb7, type: 3}
+    _volume: 0.8
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 0.5
+    _maxVoices: 1
+  - _id: 10
+    _clips:
+    - {fileID: 8300000, guid: 953dbb0b79d3dc84e8e79ac53befa555, type: 3}
+    _volume: 0.7
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 0.3
+    _maxVoices: 1
+  - _id: 11
+    _clips:
+    - {fileID: 8300000, guid: ff6d15db82a4a464385c0ac6de9c040c, type: 3}
+    _volume: 0.8
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 0.2
+    _maxVoices: 1
+  - _id: 12
+    _clips:
+    - {fileID: 8300000, guid: c5ab5f5a18f03e74dbe4430ac33ffb10, type: 3}
+    _volume: 0.6
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 0.05
+    _maxVoices: 2
+  - _id: 13
+    _clips:
+    - {fileID: 8300000, guid: 612dbd12320b5164e9e41960d978d0c6, type: 3}
+    _volume: 0.9
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 1
+    _maxVoices: 1
+  - _id: 14
+    _clips:
+    - {fileID: 8300000, guid: 621d6d1974ffd9e48a1e4aaf4c667899, type: 3}
+    _volume: 0.9
+    _pitchMin: 1
+    _pitchMax: 1
+    _minInterval: 1
+    _maxVoices: 1
+  _music:
+  - _track: 1
+    _clip: {fileID: 8300000, guid: 71ef0d9c613356040bbbd5f154975fd6, type: 3}
+    _volume: 0.6
+  - _track: 2
+    _clip: {fileID: 8300000, guid: d10cb93104a91c647a5039dea6938a98, type: 3}
+    _volume: 0.6
+  - _track: 3
+    _clip: {fileID: 8300000, guid: 81f6e6ea76931644cb5b83beb0f2e1dc, type: 3}
+    _volume: 0.6
+  _crossfadeSeconds: 0.8
+  _duckVolume: 0.35
+  _duckSeconds: 0.25

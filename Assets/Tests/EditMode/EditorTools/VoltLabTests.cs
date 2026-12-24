@@ -23,6 +23,14 @@ namespace Game.Tests.EditMode.EditorTools
         private const string PrefabFolder = "Assets/_Project/Prefabs/";
         private const float Tolerance = 1e-3f;
 
+        // Only for sounds, and set by Set Up Audio instead (see AudioSetupTests).
+        private static readonly HashSet<string> SoundChannels = new HashSet<string>
+        {
+            "_windUpStarted",
+            "_telegraphStarted",
+            "_phaseTwoStarted",
+        };
+
         private readonly List<Object> _created = new List<Object>();
         private VoltLabAssets _assets;
 
@@ -223,7 +231,8 @@ namespace Game.Tests.EditMode.EditorTools
                     SerializedProperty property = serialized.GetIterator();
                     while (property.NextVisible(true))
                     {
-                        if (property.propertyType == SerializedPropertyType.ObjectReference)
+                        if (property.propertyType == SerializedPropertyType.ObjectReference
+                            && !SoundChannels.Contains(property.propertyPath))
                         {
                             Assert.IsTrue(property.objectReferenceValue != null,
                                 $"{behaviour.GetType().Name}.{property.propertyPath}");

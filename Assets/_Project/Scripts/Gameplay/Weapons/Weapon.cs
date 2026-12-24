@@ -1,4 +1,5 @@
 using System;
+using Game.Core.Events;
 using UnityEngine;
 
 namespace Game.Gameplay.Weapons
@@ -17,6 +18,9 @@ namespace Game.Gameplay.Weapons
 
         [Tooltip("Walls the muzzle must not shoot through when it pokes past them (the Wall layer).")]
         [SerializeField] private LayerMask _wallMask;
+
+        [Tooltip("Optional. Raised once per shot, however many projectiles it has, for the sound.")]
+        [SerializeField] private VoidEventChannelSO _firedChannel;
 
         private readonly FireCooldown _cooldown = new FireCooldown();
         private WeaponStats _stats;
@@ -65,6 +69,10 @@ namespace Game.Gameplay.Weapons
             }
 
             Fired?.Invoke();
+            if (_firedChannel != null)
+            {
+                _firedChannel.Raise();
+            }
         }
     }
 }

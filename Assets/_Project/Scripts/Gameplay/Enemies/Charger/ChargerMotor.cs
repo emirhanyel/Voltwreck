@@ -1,3 +1,4 @@
+using Game.Core.Events;
 using Game.Core.Stats;
 using Game.Gameplay.Combat;
 using Game.Gameplay.Enemies.Navigation;
@@ -32,6 +33,9 @@ namespace Game.Gameplay.Enemies
 
         [Tooltip("Layers that end a dash (the Wall layer).")]
         [SerializeField] private LayerMask _wallMask;
+
+        [Tooltip("Optional. Raised when a wind-up starts, for the sound.")]
+        [SerializeField] private VoidEventChannelSO _windUpStarted;
 
         private Rigidbody2D _body;
         private EnemyNavigator _navigator;
@@ -187,6 +191,11 @@ namespace Game.Gameplay.Enemies
             {
                 _hitTargetThisDash = false;
                 _contactDamage.SetDamage(_baseContactDamage.Value);
+            }
+
+            if (phase == ChargerPhase.WindUp && _windUpStarted != null)
+            {
+                _windUpStarted.Raise();
             }
         }
 

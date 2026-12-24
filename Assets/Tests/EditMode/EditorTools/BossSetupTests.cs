@@ -55,6 +55,8 @@ namespace Game.Tests.EditMode.EditorTools
                 Defeated = Create<BossDefeatedEventChannelSO>(),
                 Moved = Create<ScreenPositionEventChannelSO>(),
                 Summon = Create<EnemySummonEventChannelSO>(),
+                Telegraph = Create<VoidEventChannelSO>(),
+                PhaseTwo = Create<VoidEventChannelSO>(),
             };
         }
 
@@ -221,6 +223,39 @@ namespace Game.Tests.EditMode.EditorTools
             }
         }
 
+        [Test]
+        public void EveryWindUp_AndPhaseTwo_AreAnnouncedOnce()
+        {
+            int telegraphs = 0;
+            int phaseTwos = 0;
+            int windUps = 0;
+            _assets.Telegraph.OnEventRaised += () => telegraphs++;
+            _assets.PhaseTwo.OnEventRaised += () => phaseTwos++;
+            Enemy enemy = SpawnBoss(new Vector3(5f, 0f, 0f));
+            var boss = enemy.GetComponent<BossController>();
+            BossState last = boss.State;
+
+            Run(500);
+            Assert.Greater(windUps, 0);
+            Assert.AreEqual(windUps, telegraphs, "phase one");
+            Assert.AreEqual(0, phaseTwos);
+
+            enemy.GetComponent<Health>().TakeDamage(2500f);
+            Run(500);
+            Assert.AreEqual(windUps, telegraphs, "phase two");
+            Assert.AreEqual(1, phaseTwos);
+
+            void Run(int steps)
+            {
+                for (int i = 0; i < steps; i++)
+                {
+                    boss.Step(0.02f);
+                    windUps += boss.State == BossState.WindUp && last != BossState.WindUp ? 1 : 0;
+                    last = boss.State;
+                }
+            }
+        }
+
         [TestCase(BossState.Approach, 15f)]
         [TestCase(BossState.WindUp, 15f)]
         [TestCase(BossState.Dash, 25f)]
@@ -322,11 +357,13 @@ namespace Game.Tests.EditMode.EditorTools
             return spawner;
         }
 
-        private Enemy SpawnBoss()
+        private Enemy SpawnBoss(Vector3 playerPosition = default)
         {
             var boss = BossAssetFactory.CreateBoss(_assets).GetComponent<Enemy>();
             boss.Initialize(_assets.Config, null);
-            boss.Spawn(new GameObject("Player").transform);
+            Transform player = new GameObject("Player").transform;
+            player.position = playerPosition;
+            boss.Spawn(player);
             return boss;
         }
 

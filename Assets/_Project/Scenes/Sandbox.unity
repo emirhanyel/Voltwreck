@@ -11825,6 +11825,7 @@ MonoBehaviour:
   _wallMask:
     serializedVersion: 2
     m_Bits: 128
+  _firedChannel: {fileID: 11400000, guid: d0f25ff346a3dec4ba8e1603a5923b61, type: 2}
 --- !u!4 &958275396
 Transform:
   m_ObjectHideFlags: 0
@@ -17993,6 +17994,84 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1526074214}
   m_CullTransparentMesh: 1
+--- !u!1 &1529824428
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1529824431}
+  - component: {fileID: 1529824430}
+  - component: {fileID: 1529824429}
+  m_Layer: 0
+  m_Name: GameAudio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1529824429
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1529824428}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fcae61587a46fe458f1768c8986bfe2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Bootstrap::Game.Bootstrap.Audio.GameAudio
+  _library: {fileID: 11400000, guid: 24b1e6b93af202e40b9c24ce7183cd7a, type: 2}
+--- !u!114 &1529824430
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1529824428}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f01af365a4997744b8260d27049b2dee, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game.Bootstrap::Game.Bootstrap.Audio.GameAudioEvents
+  _playerFired: {fileID: 11400000, guid: d0f25ff346a3dec4ba8e1603a5923b61, type: 2}
+  _enemyLaunch: {fileID: 11400000, guid: cb327b8c509948c42a09965fc7f75a79, type: 2}
+  _projectileHit: {fileID: 11400000, guid: 3f295ae0e4ce7604eac2abbd8d2bd6a8, type: 2}
+  _enemyKilled: {fileID: 11400000, guid: db40bd2849f9c5141a5508721b7c45c8, type: 2}
+  _playerHealthChanged: {fileID: 11400000, guid: d95d9dfadc12ac74884a38633e10b692, type: 2}
+  _dashWindUp: {fileID: 11400000, guid: 5ef21531221bd1e469fb8fffb3ba390f, type: 2}
+  _bossTelegraph: {fileID: 11400000, guid: 34f68422e4215394787441a68493f5bb, type: 2}
+  _bossPhaseTwo: {fileID: 11400000, guid: dd3be42fea5fdd34394b16c3efc9eafa, type: 2}
+  _bossDefeated: {fileID: 11400000, guid: 4a5745eb53a54004b8ae84ab74b60b1f, type: 2}
+  _waveChanged: {fileID: 11400000, guid: 2e592534d5b972145838c4a7972bf6ae, type: 2}
+  _upgradePicked: {fileID: 11400000, guid: 55b5f0a99bffd134192fc1291b5d8661, type: 2}
+  _runEnded: {fileID: 11400000, guid: b79e0f29785630e47b762bf4877df9c6, type: 2}
+  _phaseChanged: {fileID: 11400000, guid: 928eadffb8ca34449926330278b13496, type: 2}
+  _playRequested: {fileID: 11400000, guid: 1b9140a5fbf087b44bc31bd41da86e61, type: 2}
+  _restartRequested: {fileID: 11400000, guid: 174704284953c304b98d3e02f9502d25, type: 2}
+  _menuRequested: {fileID: 11400000, guid: 89a8b4f2beeb7ab438f8a46a6081394e, type: 2}
+  _resumeRequested: {fileID: 11400000, guid: 9e6ce2544ac0bc445ab9906a28ec57d3, type: 2}
+  _pauseChanged: {fileID: 11400000, guid: b55504035bfed9048addf2e72a81e901, type: 2}
+  _musicVolumeChanged: {fileID: 11400000, guid: 1c687880ce0cc9040a0e590806631740, type: 2}
+  _sfxVolumeChanged: {fileID: 11400000, guid: 439609fe99154454bbe358c56c9ffc12, type: 2}
+--- !u!4 &1529824431
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1529824428}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1542651556
 GameObject:
   m_ObjectHideFlags: 0
@@ -25345,3 +25424,4 @@ SceneRoots:
   - {fileID: 1331949567}
   - {fileID: 796806820}
   - {fileID: 1473477556}
+  - {fileID: 1529824431}

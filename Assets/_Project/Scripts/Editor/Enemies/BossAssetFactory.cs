@@ -27,6 +27,8 @@ namespace Game.Editor.Enemies
         public BossDefeatedEventChannelSO Defeated { get; set; }
         public ScreenPositionEventChannelSO Moved { get; set; }
         public EnemySummonEventChannelSO Summon { get; set; }
+        public VoidEventChannelSO Telegraph { get; set; }
+        public VoidEventChannelSO PhaseTwo { get; set; }
     }
 
     /// <summary>Builds the boss's config and GameObject, in memory only. <see cref="BossSetupMenu"/> saves them.</summary>
@@ -137,6 +139,8 @@ namespace Game.Editor.Enemies
             SerializedWiring.Set(boss, "_wallMask", wallMask);
             SerializedWiring.Set(boss, "_launchChannel", assets.Launch);
             SerializedWiring.Set(boss, "_defeated", assets.Defeated);
+            SerializedWiring.Set(boss, "_telegraphStarted", assets.Telegraph);
+            SerializedWiring.Set(boss, "_phaseTwoStarted", assets.PhaseTwo);
 
             WireVisuals(root, assets.Shadow, assets.TelegraphOverlay);
         }
