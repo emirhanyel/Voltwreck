@@ -46,10 +46,11 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          # Same as coverageEnabled: false, which this version passes on under a wrong name.
+          GAME_CI_COVERAGE_ENABLED: 'false'
         with:
           cliVersion: v0.1.85
           testMode: editmode
-          coverageEnabled: false # the Code Coverage package is not installed
           githubToken: '' # a check run would need checks: write; the exit code fails the job anyway
 
       # Only the XML: GitHub hides secrets in the job log, but not in uploaded files.
