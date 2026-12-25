@@ -1,0 +1,14 @@
+{
+    "name": "Game.Diagnostics",
+    "rootNamespace": "Game.Diagnostics",
+    "references": ["Game.Core", "Game.Gameplay", "Game.Services"],
+    "includePlatforms": ["Android", "Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_EDITOR || VOLTWRECK_PERF"],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -9,6 +9,7 @@
         "Game.UI",
         "Game.Services",
         "Game.Bootstrap",
+        "Game.Diagnostics",
         "Game.Editor",
         "UnityEngine.UI",
         "Unity.TextMeshPro"
