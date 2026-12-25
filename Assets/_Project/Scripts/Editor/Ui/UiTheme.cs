@@ -55,6 +55,7 @@ namespace Game.Editor.Ui
         public const float LabelSize = 28f;
         public const float BodySize = 34f;
         public const float NumberSize = 42f;
+        public const float RecordSize = 44f; // on the result screens; about 19 dp
         public const float ButtonTextSize = 38f;
         public const float TitleSize = 84f;
     }

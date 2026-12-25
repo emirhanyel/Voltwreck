@@ -89,9 +89,11 @@ Performance benchmarks will be added as development progresses.
 
 For Android, switch platform to Android and run **Voltwreck > Apply Android Settings**. Requires Android 7.1 or newer (ARM64).
 
+For iOS, run **Voltwreck > Apply iOS Settings**. I don't have a Mac, so a manually started GitHub Actions workflow exports the Xcode project, signs it and uploads it to TestFlight. Requires iOS 15 or newer.
+
 ## Testing
 
-I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (900+ tests).
+I keep most of the game logic independent of MonoBehaviour so that I can test it using EditMode tests (1000+ tests). They run on every push to `main` through GitHub Actions.
 
 To run the tests, set the `UNITY_PATH` environment variable and execute the appropriate command.
 
@@ -113,7 +115,7 @@ powershell -ExecutionPolicy Bypass -File ./tools/run-tests.ps1 editmode
 |----------|--------|
 | WebGL | [Play on itch.io](https://yelapps.itch.io/voltwreck) |
 | Android | In closed testing on Google Play |
-| iOS | Planned |
+| iOS | In internal testing on TestFlight |
 
 ## Development
 

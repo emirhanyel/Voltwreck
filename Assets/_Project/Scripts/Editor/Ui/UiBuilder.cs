@@ -326,7 +326,8 @@ namespace Game.Editor.Ui
         private static void BuildResultPanel(Transform canvas, UiElements elements, UiAssets assets, bool isVictory)
         {
             const float Padding = 50f;
-            const float GridHeight = 360f;
+            const float RecordRowHeight = 204f;
+            const float PlainRowHeight = 160f; // lower, so the window stays above the home bar of an iPhone
             const float UpgradesHeight = 40f;
             const float ButtonHeight = 120f;
             const float Gap = 20f;
@@ -362,21 +363,24 @@ namespace Game.Editor.Ui
             }
 
             top += Gap;
-            RectTransform grid = Row(NewRect(window, "Stats"), top, GridHeight, Padding, Padding);
-            TMP_Text score = BuildStat(grid, assets, "Score", "SCORE", 0, 1, hasRecordLine: true);
+            float lowerRowHeight = isVictory ? RecordRowHeight : PlainRowHeight;
+            float gridHeight = RecordRowHeight + lowerRowHeight;
+            float split = lowerRowHeight / gridHeight;
+            RectTransform grid = Row(NewRect(window, "Stats"), top, gridHeight, Padding, Padding);
+            TMP_Text score = BuildStat(grid, assets, "Score", "SCORE", 0, split, 1f, hasRecordLine: true);
             AddRecord(score.transform.parent, assets, RecordKind.Score);
             score.color = UiTheme.Orange;
-            TMP_Text kills = BuildStat(grid, assets, "Kills", "KILLS", 1, 1, hasRecordLine: true);
-            TMP_Text time = BuildStat(grid, assets, "Time", "TIME", 0, 0, hasRecordLine: isVictory);
+            TMP_Text kills = BuildStat(grid, assets, "Kills", "KILLS", 1, split, 1f, hasRecordLine: true);
+            TMP_Text time = BuildStat(grid, assets, "Time", "TIME", 0, 0f, split, hasRecordLine: isVictory);
             if (isVictory)
             {
                 AddRecord(time.transform.parent, assets, RecordKind.Time); // only a win can set it
             }
 
             TMP_Text fourth = isVictory
-                ? BuildStat(grid, assets, "HealthLeft", "HP LEFT", 1, 0, hasRecordLine: true)
-                : BuildStat(grid, assets, "Wave", "WAVE", 1, 0, hasRecordLine: false);
-            top += GridHeight + Gap * 0.5f;
+                ? BuildStat(grid, assets, "HealthLeft", "HP LEFT", 1, 0f, split, hasRecordLine: true)
+                : BuildStat(grid, assets, "Wave", "WAVE", 1, 0f, split, hasRecordLine: false);
+            top += gridHeight + Gap * 0.5f;
 
             TMP_Text upgrades = NewText(window, "Upgrades", string.Empty, assets.BodyFont, UiTheme.BodySize,
                 UiTheme.MutedLight, TextAlignmentOptions.Center);
@@ -430,14 +434,14 @@ namespace Game.Editor.Ui
                 new[] { UiTheme.Cyan, UiTheme.Orange, UiTheme.Red, UiTheme.Green, UiTheme.Charger });
         }
 
-        // One cell of the 2 x 2 grid. Row 1 is the upper one, because anchors count from the bottom.
+        // One cell of the 2 x 2 grid. yMin and yMax are its row as fractions of the grid, counted from the bottom.
         // A row with a record under one of its values keeps that line free in both cells, so the values stay level.
-        private static TMP_Text BuildStat(Transform grid, UiAssets assets, string name, string label, int column, int row,
-            bool hasRecordLine)
+        private static TMP_Text BuildStat(Transform grid, UiAssets assets, string name, string label, int column,
+            float yMin, float yMax, bool hasRecordLine)
         {
-            float top = hasRecordLine ? 8f : 24f;
+            float top = hasRecordLine ? 8f : 14f;
             Image cell = NewSliced(grid, name, assets.CellFill, UiTheme.StatCell);
-            Cell(cell.rectTransform, column * 0.5f, (column + 1) * 0.5f, row * 0.5f, (row + 1) * 0.5f, 10f);
+            Cell(cell.rectTransform, column * 0.5f, (column + 1) * 0.5f, yMin, yMax, 10f);
 
             TMP_Text caption = NewText(cell.transform, "Label", label, assets.HeadingFont, UiTheme.LabelSize, UiTheme.Muted,
                 TextAlignmentOptions.Center);
@@ -448,12 +452,13 @@ namespace Game.Editor.Ui
             return value;
         }
 
-        // The line under a stat: the best value so far, or that this one is new.
+        // The line under a stat: the best value so far, or that this one is new. The number font needs a row of
+        // about 1.3 times the text size; in a lower one the text silently shrinks.
         private static void AddRecord(Transform cell, UiAssets assets, RecordKind kind)
         {
-            TMP_Text text = NewText(cell, "Record", string.Empty, assets.NumberFont, UiTheme.BodySize, UiTheme.MutedLight,
-                TextAlignmentOptions.Center);
-            Row(text.rectTransform, 120f, 36f);
+            TMP_Text text = NewText(cell, "Record", string.Empty, assets.NumberFont, UiTheme.RecordSize,
+                UiTheme.MutedLight, TextAlignmentOptions.Center);
+            Row(text.rectTransform, 120f, 58f);
             AddRecordLabel(text, assets, kind, "BEST ");
         }
 
