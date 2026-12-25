@@ -73,7 +73,17 @@ Since I'm targeting mobile devices, I'm focusing on keeping memory allocations l
 
 Enemy wall checks run about 10 times per second per enemy, spread over frames, using non-allocating Physics2D queries.
 
-Performance benchmarks will be added as development progresses.
+Measured on a Samsung Galaxy A31 (2020, 60 Hz screen) in a release IL2CPP build, with a small frame recorder that is only compiled into test builds:
+
+| Metric | Median of 3 full runs |
+| --- | --- |
+| Average FPS (capped at 60) | 59.3 |
+| Average FPS in the boss wave | 59.3 |
+| 1% low FPS | 34.3 |
+| Frames longer than 25 ms | 0.6% |
+| Garbage collections during a run | 0 |
+
+The longest frame was 33.6 ms, except for a single 150.7 ms hitch in the first wave of one run.
 
 ## Running the Project
 
